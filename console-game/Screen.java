@@ -8,6 +8,10 @@ public class Screen {
         return "\033[1;38;5;16;48;5;" + colour + "m" + text + "\033[0m";
     }
 
+    public static String ink(int colour, String text) {
+        return "\033[1;38;5;" + colour + "m" + text + "\033[0m";
+    }
+
     public static void open() {
         oldSettings = stty("-g");
         if (!oldSettings.isEmpty()) stty("-icanon -echo");

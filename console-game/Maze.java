@@ -30,6 +30,7 @@ public class Maze {
     // squares, where we can. squares[y][x] is the letter in row y, column x.
     private char[][] squares = new char[picture.length][];
     private int fishLeft = 0;
+    private int fishAtStart;
 
     public Maze() {
         for (int y = 0; y < picture.length; y++) {
@@ -40,6 +41,7 @@ public class Maze {
                 }
             }
         }
+        fishAtStart = fishLeft;
     }
 
     public int getWidth() {
@@ -52,6 +54,14 @@ public class Maze {
 
     public int getFishLeft() {
         return fishLeft;
+    }
+
+    public int getFishEaten() {
+        return fishAtStart - fishLeft;
+    }
+
+    public int getFishAtStart() {
+        return fishAtStart;
     }
 
     public boolean isWall(int x, int y) {

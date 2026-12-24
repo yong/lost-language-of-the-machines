@@ -10,6 +10,11 @@ public class SillyDog extends Dog {
         super(maze, x, y, colour, nap);
     }
 
+    @Override
+    public String getFace() {
+        return "@.@";
+    }
+
     // The maze is 19 squares across and 19 down, numbered 0 to 18.
     @Override
     public int targetX(Cat cat) {

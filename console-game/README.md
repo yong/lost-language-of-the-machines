@@ -60,10 +60,11 @@ Read the **first** line: it names the file and the line number.
 
 1. Give the cat 9 lives. (`Game`)
 2. Turn the cat green. Colours are numbers: try 46. (`Game`)
+   Then give her a new face with 3 letters. (`Cat`)
 3. Knock down a wall. (`Maze`)
 4. Make the dogs faster, if you dare. Find where they stop to pant. (`Dog`)
 5. Add a second SillyDog. (`Game`)
-6. **Invent a dog.** Copy `SillyDog.java` to `LazyDog.java`, rename it inside,
+6. **Invent a dog.** Give it a face with 3 letters, like `u.u`. Copy `SillyDog.java` to `LazyDog.java`, rename it inside,
    and make it always head for the same corner. Then add one to `Game`.
 7. **Hard:** add catnip that sends every dog home for a nap. Dogs already know
    how to `goHome()`.

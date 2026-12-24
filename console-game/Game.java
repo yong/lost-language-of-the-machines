@@ -1,11 +1,15 @@
 // The rules of the game, and how to draw it.
 public class Game {
     // Colours are numbers from 0 to 255. Try some others!
-    private int blue = 18;
+    private int blue = 19;
     private int orange = 208;
     private int red = 196;
     private int pink = 213;
     private int yellow = 220;
+    private int green = 46;
+    private int aqua = 80;
+    private int teal = 37;
+    private int grey = 238;
 
     // The two numbers after maze are x and y: where the animal starts.
     private Maze maze = new Maze();
@@ -75,37 +79,78 @@ public class Game {
     // Builds the whole screen as text, one square at a time.
     // "\n" means "start a new line".
     public String draw() {
-        String text = "CATVENTURE   score " + score + "   lives " + lives + "\n";
+        String text = drawTop() + drawFishBar();
         for (int y = 0; y < maze.getHeight(); y++) {
             for (int x = 0; x < maze.getWidth(); x++) {
                 text = text + drawSquare(x, y);
             }
             text = text + "\n";
         }
-        text = text + message + "\n";
+        text = text + drawMessage() + "\n";
         text = text + "arrows or WASD | P pause | . next frame | , go back | R again | Q quit\n";
         return text;
     }
 
-    // Every square is 2 letters wide, so it looks square on the screen.
+    // The name of the game, a heart for each life, and the score.
+    private String drawTop() {
+        String text = Screen.ink(orange, "^_^ CATVENTURE") + "   ";
+        for (int i = 0; i < lives; i++) {
+            text = text + Screen.ink(red, "<3 ");
+        }
+        return text + "  score " + score + "\n";
+    }
+
+    // This bar is the goal: fill it up to win.
+    private String drawFishBar() {
+        int barLength = 40;
+        int full = barLength * maze.getFishEaten() / maze.getFishAtStart();
+        String text = Screen.ink(aqua, "><> ");
+        for (int i = 0; i < barLength; i++) {
+            if (i < full) {
+                text = text + Screen.block(aqua, " ");
+            } else {
+                text = text + Screen.block(grey, " ");
+            }
+        }
+        return text + " " + maze.getFishLeft() + " to go\n";
+    }
+
+    private String drawMessage() {
+        if (lives == 0) {
+            return Screen.block(red, "  " + message + "  ");
+        }
+        if (maze.getFishLeft() == 0) {
+            return Screen.block(green, "  " + message + "  ");
+        }
+        return Screen.ink(yellow, message);
+    }
+
+    // Every square is 3 letters wide: just enough room for a face.
     private String drawSquare(int x, int y) {
         for (Dog dog : dogs) {
             if (dog.getX() == x && dog.getY() == y) {
                 if (dog.isAsleep()) {
-                    return Screen.block(dog.getColour(), "zz");
+                    return Screen.block(dog.getColour(), "zzz");
                 }
-                return Screen.block(dog.getColour(), "oo");
+                return Screen.block(dog.getColour(), dog.getFace());
             }
         }
         if (cat.getX() == x && cat.getY() == y) {
-            return Screen.block(orange, "^^");
+            if (maze.getFishLeft() == 0) {
+                return Screen.block(green, "^o^");
+            }
+            return Screen.block(orange, cat.getFace());
         }
         if (maze.isWall(x, y)) {
-            return Screen.block(blue, "  ");
+            return Screen.block(blue, "   ");
         }
         if (maze.isFish(x, y)) {
-            return "o<";
+            // Every second fish is darker, so you can tell them apart.
+            if ((x + y) % 2 == 0) {
+                return Screen.ink(aqua, "><>");
+            }
+            return Screen.ink(teal, "><>");
         }
-        return "  ";
+        return "   ";
     }
 }

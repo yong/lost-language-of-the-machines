@@ -6,6 +6,10 @@ public class Cat extends Animal {
         super(maze, x, y);
     }
 
+    public String getFace() {
+        return "^_^";
+    }
+
     public void move(char steer) {
         if (canGo(steer)) {
             step(steer);

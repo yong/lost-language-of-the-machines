@@ -8,6 +8,11 @@ public class SneakyDog extends Dog {
     // @Override means "I am replacing Dog's answer with my own".
     // If you spell the name wrong, Java will tell you.
     @Override
+    public String getFace() {
+        return ">.>";
+    }
+
+    @Override
     public int targetX(Cat cat) {
         if (cat.getDirection() == 'a') {
             return cat.getX() - 4;

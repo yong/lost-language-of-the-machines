@@ -20,8 +20,12 @@ public class Dog extends Animal {
         return nap > 0;
     }
 
+    public String getFace() {
+        return "o.o";
+    }
+
     // Where do I want to go? A plain dog runs straight at the cat.
-    // Other kinds of dog change ONLY these two answers.
+    // Other kinds of dog change ONLY these answers, and their face.
     public int targetX(Cat cat) {
         return cat.getX();
     }
