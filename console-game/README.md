@@ -15,6 +15,9 @@ There, press Enter after each key. Every Enter plays one frame.
 | R | start again |
 | Q | quit |
 
+There is also a web version: open `web/index.html` in a browser. It is the same
+game in JavaScript, so if you change a rule here, change it there too.
+
 ## The one big idea
 
 ```

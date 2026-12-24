@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catventure console game</title>
+<meta name="claude:search" content="A maze chase game played as a cat made of keyboard characters. Steer with arrows, buttons or swipes, eat every fish and dodge three dogs. Pause, play one frame at a time, or rewind. Looks like a retro text console: black screen, blue walls, bright faces. Also called an arcade maze or dot-eating game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b0b3a;color:#eee;font:22px/1 VT323,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;overflow-x:clip}
+/* The board is square and shrinks so that the buttons always fit under it. */
+main{--w:max(280px,min(100vw - 20px,100dvh - 272px,760px));width:var(--w);margin:auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding-block:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#screen{background:#111;border-radius:10px;padding:8px 0 0;overflow:hidden;box-shadow:0 0 0 3px #2b2bd0,0 10px 30px #0008}
+header,#bar{display:flex;align-items:center;gap:10px;padding:0 10px 6px;white-space:nowrap}
+h1{margin:0;font-size:24px;font-weight:400;color:#ff8700}
+#hearts{color:#ff5f5f;flex:1}
+#fish{color:#5fd7d7}
+#track{flex:1;height:14px;background:#444}
+#full{height:100%;width:0;background:#5fd7d7}
+#board{container-type:inline-size;display:grid;grid-template-columns:repeat(19,1fr);aspect-ratio:1;touch-action:none}
+#board i{font:normal 4.3cqw/5.26cqw VT323,ui-monospace,Menlo,monospace;text-align:center;white-space:pre;overflow:hidden}
+#message{margin:0;padding:7px 10px;min-height:36px;color:#ffd700}
+#message.win{background:#0f0;color:#000}
+#message.lose{background:#f00;color:#000}
+#pad{display:flex;justify-content:space-between;gap:12px}
+#tools,#steer{display:grid;gap:6px;grid-auto-rows:52px}
+#tools{grid-template-columns:repeat(2,minmax(0,76px))}
+#steer{grid-template-columns:repeat(3,56px)}
+#steer [data-key=w]{grid-column:2}
+#steer [data-key=a]{grid-column:1}
+button{font:inherit;color:#eee;background:#2b2bd0;border:0;border-radius:8px;box-shadow:0 3px 0 #000080;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active{background:#4a4af0}
+button:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#steer button{background:#ff8700;color:#000;box-shadow:0 3px 0 #9a5200}
+#steer button:active{background:#ffaf5f}
+svg{width:24px;height:24px;display:block;margin:auto;fill:currentColor}
+</style>
+</head>
+<body>
+<main>
+  <div id="screen">
+    <header><h1>^_^ CATVENTURE</h1><span id="hearts"></span><span id="score"></span></header>
+    <div id="bar"><span id="fish">&gt;&lt;&gt;</span><div id="track"><div id="full"></div></div><span id="left"></span></div>
+    <div id="board" role="img" aria-label="The maze"></div>
+    <p id="message" aria-live="polite"></p>
+  </div>
+  <div id="pad">
+    <div id="tools">
+      <button id="pause" data-key="p">Pause</button>
+      <button id="again" data-key="r">Again</button>
+      <button id="back" data-key="," aria-label="Go back one frame">&lt; Back</button>
+      <button id="next" data-key="." aria-label="Play one frame">Next &gt;</button>
+    </div>
+    <div id="steer">
+      <button id="up" data-key="w" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 5l9 14H3z"/></svg></button>
+      <button id="lt" data-key="a" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M5 12l14-9v18z"/></svg></button>
+      <button id="dn" data-key="s" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 19L3 5h18z"/></svg></button>
+      <button id="rt" data-key="d" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M19 12L5 21V3z"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<script>
+// THE GAME. The same classes as the Java version, in the same order, with the
+// same names. If you change a rule in one, change it in the other.
+
+// Java's own dice, copied exactly, so SillyDog makes the same choices here.
+class Random {
+  constructor(seed) {
+    this.seed = (BigInt(seed) ^ 0x5DEECE66Dn) & ((1n << 48n) - 1n);
+  }
+  next31() {
+    this.seed = (this.seed * 0x5DEECE66Dn + 0xBn) & ((1n << 48n) - 1n);
+    return Number(this.seed >> 17n);
+  }
+  nextInt(bound) {
+    let roll = this.next31();
+    while (roll - (roll % bound) + (bound - 1) > 0x7fffffff) {
+      roll = this.next31();
+    }
+    return roll % bound;
+  }
+}
+
+const PICTURE = [
+  "###################",
+  "#........#........#",
+  "#.##.###.#.###.##.#",
+  "#.................#",
+  "#.##.#.#####.#.##.#",
+  "#....#...#...#....#",
+  "####.###.#.###.####",
+  "####.#.......#.####",
+  "#......#####......#",
+  "####.#.......#.####",
+  "####.#.#####.#.####",
+  "#........#........#",
+  "#.##.###.#.###.##.#",
+  "#..#...........#..#",
+  "##.#.#.#####.#.#.##",
+  "#....#...#...#....#",
+  "#.######.#.######.#",
+  "#.................#",
+  "###################",
+];
+
+class Maze {
+  constructor() {
+    this.squares = PICTURE.map(row => [...row]);
+    this.fishAtStart = this.squares.flat().filter(s => s === '.').length;
+    this.fishLeft = this.fishAtStart;
+  }
+  isWall(x, y) { return (this.squares[y]?.[x] ?? '#') === '#'; }
+  isFish(x, y) { return this.squares[y][x] === '.'; }
+  eatFish(x, y) {
+    this.squares[y][x] = ' ';
+    this.fishLeft--;
+  }
+}
+
+class Animal {
+  constructor(maze, x, y) {
+    this.maze = maze;
+    this.x = this.homeX = x;
+    this.y = this.homeY = y;
+    this.direction = 'a';
+  }
+  nextX(way) { return way === 'a' ? this.x - 1 : way === 'd' ? this.x + 1 : this.x; }
+  nextY(way) { return way === 'w' ? this.y - 1 : way === 's' ? this.y + 1 : this.y; }
+  canGo(way) { return !this.maze.isWall(this.nextX(way), this.nextY(way)); }
+  step(way) {
+    if (this.canGo(way)) {
+      this.x = this.nextX(way);
+      this.y = this.nextY(way);
+      this.direction = way;
+    }
+  }
+  goHome() {
+    this.x = this.homeX;
+    this.y = this.homeY;
+  }
+  isTouching(other) { return this.x === other.x && this.y === other.y; }
+}
+
+class Cat extends Animal {
+  getFace() { return "^_^"; }
+  move(steer) { this.step(this.canGo(steer) ? steer : this.direction); }
+}
+
+class Dog extends Animal {
+  constructor(maze, x, y, colour, nap) {
+    super(maze, x, y);
+    this.colour = colour;
+    this.nap = this.homeNap = nap;
+    this.turns = 0;
+  }
+  isAsleep() { return this.nap > 0; }
+  getFace() { return "o.o"; }
+  targetX(cat) { return cat.x; }
+  targetY(cat) { return cat.y; }
+  move(cat) {
+    if (this.isAsleep()) {
+      this.nap--;
+      return;
+    }
+    this.turns++;
+    if (this.turns % 3 === 0) return;
+    const goalX = this.targetX(cat);
+    const goalY = this.targetY(cat);
+    this.step(this.bestWay(goalX, goalY));
+  }
+  bestWay(goalX, goalY) {
+    let best = this.opposite();
+    let bestDistance = 999999;
+    for (const way of ['w', 'a', 's', 'd']) {
+      if (this.canGo(way) && way !== this.opposite()) {
+        const distance = Math.abs(this.nextX(way) - goalX) + Math.abs(this.nextY(way) - goalY);
+        if (distance < bestDistance) {
+          best = way;
+          bestDistance = distance;
+        }
+      }
+    }
+    return best;
+  }
+  opposite() { return { w: 's', s: 'w', a: 'd', d: 'a' }[this.direction]; }
+  goHome() {
+    super.goHome();
+    this.nap = this.homeNap;
+  }
+}
+
+class SneakyDog extends Dog {
+  getFace() { return ">.>"; }
+  targetX(cat) { return cat.direction === 'a' ? cat.x - 4 : cat.direction === 'd' ? cat.x + 4 : cat.x; }
+  targetY(cat) { return cat.direction === 'w' ? cat.y - 4 : cat.direction === 's' ? cat.y + 4 : cat.y; }
+}
+
+class SillyDog extends Dog {
+  dice = new Random(1);
+  getFace() { return "@.@"; }
+  targetX() { return this.dice.nextInt(19); }
+  targetY() { return this.dice.nextInt(19); }
+}
+
+// The console's colour numbers, and what they look like on a web page.
+const COLOURS = {
+  19: '#0000af', 208: '#ff8700', 196: '#ff0000', 213: '#ff87ff', 220: '#ffd700',
+  46: '#00ff00', 80: '#5fd7d7', 37: '#00afaf',
+};
+
+class Game {
+  constructor() {
+    this.maze = new Maze();
+    this.cat = new Cat(this.maze, 9, 13);
+    this.dogs = [
+      new Dog(this.maze, 9, 7, 196, 15),
+      new SneakyDog(this.maze, 8, 9, 213, 30),
+      new SillyDog(this.maze, 10, 9, 220, 45),
+    ];
+    this.score = 0;
+    this.lives = 3;
+    this.message = "Eat every fish! Steer with the arrow keys.";
+  }
+  playFrame(steer) {
+    const { maze, cat, dogs } = this;
+    cat.move(steer);
+    if (maze.isFish(cat.x, cat.y)) {
+      maze.eatFish(cat.x, cat.y);
+      this.score += 10;
+    }
+    for (const dog of dogs) {
+      if (!this.catIsCaught()) dog.move(cat);
+    }
+    if (maze.fishLeft === 0) {
+      this.message = "YOU WIN! Not one fish left.";
+    } else if (this.catIsCaught()) {
+      this.loseLife();
+    }
+  }
+  catIsCaught() { return this.dogs.some(dog => !dog.isAsleep() && dog.isTouching(this.cat)); }
+  loseLife() {
+    this.lives--;
+    if (this.lives === 0) {
+      this.message = "GAME OVER! Press R to try again.";
+    } else {
+      this.message = "Caught! Watch out for those dogs.";
+      this.cat.goHome();
+      this.dogs.forEach(dog => dog.goHome());
+    }
+  }
+  isOver() { return this.lives === 0 || this.maze.fishLeft === 0; }
+
+  // What is on this square: its 3 letters, its colour, and whether the colour
+  // fills the square (a block) or just the letters (ink).
+  square(x, y) {
+    for (const dog of this.dogs) {
+      if (dog.x === x && dog.y === y) {
+        return { text: dog.isAsleep() ? "zzz" : dog.getFace(), colour: dog.colour, block: true };
+      }
+    }
+    if (this.cat.x === x && this.cat.y === y) {
+      if (this.maze.fishLeft === 0) return { text: "^o^", colour: 46, block: true };
+      return { text: this.cat.getFace(), colour: 208, block: true };
+    }
+    if (this.maze.isWall(x, y)) return { text: "   ", colour: 19, block: true };
+    if (this.maze.isFish(x, y)) return { text: "><>", colour: (x + y) % 2 === 0 ? 80 : 37, block: false };
+    return { text: "   ", colour: null, block: false };
+  }
+}
+// END OF THE GAME. Everything below is the web page: drawing and buttons.
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const FRAME = 140;      // the same speed as the console
+
+let game, moves, steer, paused;
+let key = ' ';          // the last key since the previous frame
+let held = null;        // a button being held down, and since when
+
+const cells = [];
+for (let i = 0; i < 19 * 19; i++) cells.push($('board').appendChild(document.createElement('i')));
+
+function replay(list) {
+  moves = list;
+  game = new Game();
+  for (const move of moves) game.playFrame(move);
+}
+
+function draw() {
+  $('hearts').textContent = '<3 '.repeat(game.lives);
+  $('score').textContent = 'score ' + game.score;
+  $('left').textContent = game.maze.fishLeft + ' to go';
+  $('full').style.width = 100 * (1 - game.maze.fishLeft / game.maze.fishAtStart) + '%';
+  $('pause').textContent = paused ? 'Play' : 'Pause';
+  // Phones have no R key, so name the button instead.
+  const message = paused && !game.isOver()
+    ? 'PAUSED. Try Back and Next.'
+    : game.message.replace('Press R', 'Press Again');
+  if ($('message').textContent !== message) $('message').textContent = message;
+  $('message').className = game.lives === 0 ? 'lose' : game.maze.fishLeft === 0 ? 'win' : '';
+  cells.forEach((cell, i) => {
+    const s = game.square(i % 19, Math.floor(i / 19));
+    const colour = COLOURS[s.colour] ?? '';
+    if (cell.textContent !== s.text) cell.textContent = s.text;
+    cell.style.background = s.block ? colour : '';
+    cell.style.color = s.block ? '#000' : colour;
+  });
+}
+
+// One trip round the loop, just like Main.java.
+function loop() {
+  if (document.hidden) return;
+  if (key === ' ' && held && Date.now() - held.since > 350) key = held.key;
+  let playOneFrame = false;
+  if ('wasd'.includes(key)) steer = key;
+  if (key === 'p') paused = !paused;
+  if (key === '.') {
+    paused = true;
+    playOneFrame = true;
+  }
+  if (key === ',' && moves.length > 0) {
+    paused = true;
+    replay(moves.slice(0, -1));
+  }
+  if (key === 'r') {
+    replay('');
+    steer = ' ';
+    paused = false;
+  }
+  key = ' ';
+  if (!paused) playOneFrame = true;
+  if (steer === ' ' || game.isOver()) playOneFrame = false;
+  if (playOneFrame) {
+    game.playFrame(steer);
+    moves += steer;
+  }
+  draw();
+}
+
+const ARROWS = { ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const pressed = ARROWS[e.key] ?? e.key.toLowerCase();
+  if (pressed.length === 1 && 'wasdpr.,'.includes(pressed)) {
+    key = pressed;
+    e.preventDefault();
+  }
+});
+
+for (const button of document.querySelectorAll('button')) {
+  const k = button.dataset.key;
+  button.addEventListener('pointerdown', () => {
+    key = k;
+    held = k === ',' || k === '.' ? { key: k, since: Date.now() } : null;
+  });
+  // Enter or Space on a focused button arrives as a click with no pointer.
+  button.addEventListener('click', e => { if (e.detail === 0) key = k; });
+  button.addEventListener('contextmenu', e => e.preventDefault());
+}
+for (const end of ['pointerup', 'pointercancel', 'blur']) addEventListener(end, () => { held = null; });
+
+// Swipe on the maze to steer. Keep the finger down to turn again.
+let from = null;
+$('board').addEventListener('pointerdown', e => {
+  from = { x: e.clientX, y: e.clientY };
+  $('board').setPointerCapture(e.pointerId);
+});
+$('board').addEventListener('pointermove', e => {
+  if (!from) return;
+  const dx = e.clientX - from.x;
+  const dy = e.clientY - from.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  key = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'a' : 'd') : (dy < 0 ? 'w' : 's');
+  from = { x: e.clientX, y: e.clientY };
+});
+for (const end of ['pointerup', 'pointercancel']) $('board').addEventListener(end, () => { from = null; });
+
+// The moves are the whole game, so they are all that needs saving.
+function start(saved) {
+  replay(saved?.moves ?? '');
+  steer = saved?.steer ?? ' ';
+  paused = saved?.paused ?? false;
+  draw();
+  setInterval(loop, FRAME);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ moves, steer, paused: true }));
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>
