@@ -1,29 +1,37 @@
 // A Dog is an Animal that chases the cat.
-class Dog extends Animal {
-    int colour;
-    int nap;           // how many frames until I wake up
-    int homeNap;       // how long I nap when I am sent home
-    int turns = 0;
+public class Dog extends Animal {
+    private int colour;
+    private int nap;           // how many frames until I wake up
+    private int homeNap;       // how long I nap when I am sent home
+    private int turns = 0;
 
-    Dog(Maze maze, int x, int y, int colour, int nap) {
+    public Dog(Maze maze, int x, int y, int colour, int nap) {
         super(maze, x, y);
         this.colour = colour;
         this.nap = nap;
         this.homeNap = nap;
     }
 
+    public int getColour() {
+        return colour;
+    }
+
+    public boolean isAsleep() {
+        return nap > 0;
+    }
+
     // Where do I want to go? A plain dog runs straight at the cat.
     // Other kinds of dog change ONLY these two answers.
-    int targetX(Cat cat) {
-        return cat.x;
+    public int targetX(Cat cat) {
+        return cat.getX();
     }
 
-    int targetY(Cat cat) {
-        return cat.y;
+    public int targetY(Cat cat) {
+        return cat.getY();
     }
 
-    void move(Cat cat) {
-        if (nap > 0) {
+    public void move(Cat cat) {
+        if (isAsleep()) {
             nap--;
             return;    // still asleep, so stop here
         }
@@ -40,7 +48,7 @@ class Dog extends Animal {
 
     // Looks one step each way and picks the one that ends up nearest the goal.
     // Dogs never turn around, unless it is a dead end.
-    char bestWay(int goalX, int goalY) {
+    private char bestWay(int goalX, int goalY) {
         char[] ways = {'w', 'a', 's', 'd'};
         char best = opposite();
         int bestDistance = 999999;     // huge, so the first real way beats it
@@ -57,22 +65,20 @@ class Dog extends Animal {
         return best;
     }
 
-    // Not the real distance, but bigger always means further, and that is all a
-    // dog needs. (Met Pythagoras yet? This is a*a + b*b without the square root.)
-    int distance(int x1, int y1, int x2, int y2) {
-        int across = x1 - x2;
-        int down = y1 - y2;
-        return across * across + down * down;
+    // How many steps apart are two squares, if there were no walls?
+    // Math.abs drops the minus sign, so -3 and 3 both count as 3 steps.
+    private int distance(int x1, int y1, int x2, int y2) {
+        return Math.abs(x1 - x2) + Math.abs(y1 - y2);
     }
 
-    char opposite() {
-        if (direction == 'w') {
+    private char opposite() {
+        if (getDirection() == 'w') {
             return 's';
         }
-        if (direction == 's') {
+        if (getDirection() == 's') {
             return 'w';
         }
-        if (direction == 'a') {
+        if (getDirection() == 'a') {
             return 'd';
         }
         return 'a';
@@ -80,7 +86,7 @@ class Dog extends Animal {
 
     // Go home like any animal (that is the super part), and then have a nap.
     @Override
-    void goHome() {
+    public void goHome() {
         super.goHome();
         nap = homeNap;
     }

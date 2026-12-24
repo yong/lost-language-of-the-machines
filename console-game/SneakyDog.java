@@ -1,31 +1,31 @@
 // A SneakyDog is a Dog that aims 4 squares IN FRONT of the cat, to cut her off.
-class SneakyDog extends Dog {
+public class SneakyDog extends Dog {
 
-    SneakyDog(Maze maze, int x, int y, int colour, int nap) {
+    public SneakyDog(Maze maze, int x, int y, int colour, int nap) {
         super(maze, x, y, colour, nap);
     }
 
     // @Override means "I am replacing Dog's answer with my own".
     // If you spell the name wrong, Java will tell you.
     @Override
-    int targetX(Cat cat) {
-        if (cat.direction == 'a') {
-            return cat.x - 4;
+    public int targetX(Cat cat) {
+        if (cat.getDirection() == 'a') {
+            return cat.getX() - 4;
         }
-        if (cat.direction == 'd') {
-            return cat.x + 4;
+        if (cat.getDirection() == 'd') {
+            return cat.getX() + 4;
         }
-        return cat.x;
+        return cat.getX();
     }
 
     @Override
-    int targetY(Cat cat) {
-        if (cat.direction == 'w') {
-            return cat.y - 4;
+    public int targetY(Cat cat) {
+        if (cat.getDirection() == 'w') {
+            return cat.getY() - 4;
         }
-        if (cat.direction == 's') {
-            return cat.y + 4;
+        if (cat.getDirection() == 's') {
+            return cat.getY() + 4;
         }
-        return cat.y;
+        return cat.getY();
     }
 }

@@ -1,14 +1,14 @@
 // THE BORING BOX. You do not need to read this file to understand the game.
 // It does the fiddly jobs: colours, reading keys, and tidying up afterwards.
 // It uses Java you have not met yet, and that is fine.
-class Screen {
-    static String oldSettings = "";
+public class Screen {
+    private static String oldSettings = "";
 
-    static String block(int colour, String text) {
+    public static String block(int colour, String text) {
         return "\033[1;38;5;16;48;5;" + colour + "m" + text + "\033[0m";
     }
 
-    static void open() {
+    public static void open() {
         oldSettings = stty("-g");
         if (!oldSettings.isEmpty()) stty("-icanon -echo");
         Runtime.getRuntime().addShutdownHook(new Thread(Screen::tidyUp));   // Ctrl-C too
@@ -16,25 +16,25 @@ class Screen {
     }
 
     // Leaving the program runs tidyUp.
-    static void close() {
+    public static void close() {
         System.exit(0);
     }
 
-    static void tidyUp() {
+    private static void tidyUp() {
         System.out.print("\033[?25h");
         System.out.flush();
         if (!oldSettings.isEmpty()) stty(oldSettings);
     }
 
     // Draws on top of the old picture, so it does not flicker.
-    static void show(String text) {
+    public static void show(String text) {
         System.out.print("\033[H" + text.replace("\n", "\033[K\n") + "\033[J");
         System.out.flush();
     }
 
     // The last key pressed, or a space if there was none.
     // Without stty (plain Windows) it waits for Enter, so each Enter is one frame.
-    static char readKey() throws Exception {
+    public static char readKey() throws Exception {
         String typed = "";
         if (oldSettings.isEmpty()) {
             int c = System.in.read();
@@ -54,7 +54,7 @@ class Screen {
         return typed.charAt(typed.length() - 1);
     }
 
-    static String stty(String settings) {
+    private static String stty(String settings) {
         try {
             Process process = new ProcessBuilder("sh", "-c", "stty " + settings)
                     .redirectInput(ProcessBuilder.Redirect.INHERIT).start();

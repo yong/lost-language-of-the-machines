@@ -46,6 +46,8 @@ Skip `Screen`. It is the boring box.
 | class | a plan for a kind of thing, like `Dog` |
 | object | one real thing made from the plan. `new Dog(...)` makes one |
 | method | something it can do, like `move` |
+| `public` | anyone may use it |
+| `private` | only the code in this file may use it |
 | constructor | the method that sets up a new object. It has the class's name |
 | `extends` | "is a kind of" |
 | `super` | the class I extend |
@@ -65,9 +67,3 @@ Read the **first** line: it names the file and the line number.
    and make it always head for the same corner. Then add one to `Game`.
 7. **Hard:** add catnip that sends every dog home for a nap. Dogs already know
    how to `goHome()`.
-
-## For teachers
-
-This code leaves out `private`, `public`, interfaces and `abstract` on purpose,
-so there is less to explain at the start. Making the fields in `Maze` private is
-a good next lesson: `fishLeft` can then never be wrong.

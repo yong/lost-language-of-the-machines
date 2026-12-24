@@ -1,5 +1,5 @@
 // START HERE. The game goes round and round this loop, about 7 times a second.
-class Main {
+public class Main {
     // Every Java program starts at a line like this one. Just copy it for now.
     public static void main(String[] args) throws Exception {
         Screen.open();

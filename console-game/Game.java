@@ -1,34 +1,34 @@
 // The rules of the game, and how to draw it.
-class Game {
+public class Game {
     // Colours are numbers from 0 to 255. Try some others!
-    int blue = 18;
-    int orange = 208;
-    int red = 196;
-    int pink = 213;
-    int yellow = 220;
+    private int blue = 18;
+    private int orange = 208;
+    private int red = 196;
+    private int pink = 213;
+    private int yellow = 220;
 
     // The two numbers after maze are x and y: where the animal starts.
-    Maze maze = new Maze();
-    Cat cat = new Cat(maze, 9, 13);
+    private Maze maze = new Maze();
+    private Cat cat = new Cat(maze, 9, 13);
 
     // All three fit in one list of Dogs, because a SneakyDog IS a Dog.
     // The last number is how many frames it naps before the chase.
-    Dog[] dogs = {
+    private Dog[] dogs = {
         new Dog(maze, 9, 7, red, 15),
         new SneakyDog(maze, 8, 9, pink, 30),
         new SillyDog(maze, 10, 9, yellow, 45),
     };
 
-    int score = 0;
-    int lives = 3;
-    String message = "Eat every fish! Steer with the arrow keys.";
+    private int score = 0;
+    private int lives = 3;
+    private String message = "Eat every fish! Steer with the arrow keys.";
 
     // One frame: everybody takes one turn.
-    void playFrame(char steer) {
+    public void playFrame(char steer) {
         cat.move(steer);
 
-        if (maze.isFish(cat.x, cat.y)) {
-            maze.eatFish(cat.x, cat.y);
+        if (maze.isFish(cat.getX(), cat.getY())) {
+            maze.eatFish(cat.getX(), cat.getY());
             score = score + 10;
         }
 
@@ -39,23 +39,23 @@ class Game {
             }
         }
 
-        if (maze.fishLeft == 0) {
+        if (maze.getFishLeft() == 0) {
             message = "YOU WIN! Not one fish left.";
         } else if (catIsCaught()) {
             loseLife();
         }
     }
 
-    boolean catIsCaught() {
+    private boolean catIsCaught() {
         for (Dog dog : dogs) {
-            if (dog.nap == 0 && dog.isTouching(cat)) {
+            if (!dog.isAsleep() && dog.isTouching(cat)) {
                 return true;
             }
         }
         return false;
     }
 
-    void loseLife() {
+    private void loseLife() {
         lives--;
         if (lives == 0) {
             message = "GAME OVER! Press R to try again.";
@@ -68,16 +68,16 @@ class Game {
         }
     }
 
-    boolean isOver() {
-        return lives == 0 || maze.fishLeft == 0;
+    public boolean isOver() {
+        return lives == 0 || maze.getFishLeft() == 0;
     }
 
     // Builds the whole screen as text, one square at a time.
     // "\n" means "start a new line".
-    String draw() {
+    public String draw() {
         String text = "CATVENTURE   score " + score + "   lives " + lives + "\n";
-        for (int y = 0; y < maze.squares.length; y++) {
-            for (int x = 0; x < maze.squares[y].length; x++) {
+        for (int y = 0; y < maze.getHeight(); y++) {
+            for (int x = 0; x < maze.getWidth(); x++) {
                 text = text + drawSquare(x, y);
             }
             text = text + "\n";
@@ -88,16 +88,16 @@ class Game {
     }
 
     // Every square is 2 letters wide, so it looks square on the screen.
-    String drawSquare(int x, int y) {
+    private String drawSquare(int x, int y) {
         for (Dog dog : dogs) {
-            if (dog.x == x && dog.y == y) {
-                if (dog.nap > 0) {
-                    return Screen.block(dog.colour, "zz");
+            if (dog.getX() == x && dog.getY() == y) {
+                if (dog.isAsleep()) {
+                    return Screen.block(dog.getColour(), "zz");
                 }
-                return Screen.block(dog.colour, "oo");
+                return Screen.block(dog.getColour(), "oo");
             }
         }
-        if (cat.x == x && cat.y == y) {
+        if (cat.getX() == x && cat.getY() == y) {
             return Screen.block(orange, "^^");
         }
         if (maze.isWall(x, y)) {

@@ -3,8 +3,8 @@
 //
 // x counts across from the left. y counts down from the top. Both start at 0,
 // so the top left corner is x 0, y 0.
-class Maze {
-    String[] picture = {
+public class Maze {
+    private String[] picture = {
         "###################",
         "#........#........#",
         "#.##.###.#.###.##.#",
@@ -28,10 +28,10 @@ class Maze {
 
     // Java can't change a letter inside a String, so we copy the picture into
     // squares, where we can. squares[y][x] is the letter in row y, column x.
-    char[][] squares = new char[picture.length][];
-    int fishLeft = 0;
+    private char[][] squares = new char[picture.length][];
+    private int fishLeft = 0;
 
-    Maze() {
+    public Maze() {
         for (int y = 0; y < picture.length; y++) {
             squares[y] = picture[y].toCharArray();
             for (int x = 0; x < squares[y].length; x++) {
@@ -42,7 +42,19 @@ class Maze {
         }
     }
 
-    boolean isWall(int x, int y) {
+    public int getWidth() {
+        return squares[0].length;
+    }
+
+    public int getHeight() {
+        return squares.length;
+    }
+
+    public int getFishLeft() {
+        return fishLeft;
+    }
+
+    public boolean isWall(int x, int y) {
         // Off the edge counts as wall, so nobody can fall out of the maze.
         // || means "or".
         if (y < 0 || y >= squares.length || x < 0 || x >= squares[y].length) {
@@ -51,11 +63,11 @@ class Maze {
         return squares[y][x] == '#';
     }
 
-    boolean isFish(int x, int y) {
+    public boolean isFish(int x, int y) {
         return squares[y][x] == '.';
     }
 
-    void eatFish(int x, int y) {
+    public void eatFish(int x, int y) {
         squares[y][x] = ' ';
         fishLeft--;
     }
