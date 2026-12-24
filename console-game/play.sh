@@ -1,6 +1,6 @@
 #!/bin/sh
-# Compiles and starts the game. Needs Java 21 or newer.
+# Builds the game, then starts it.
 set -e
 cd "$(dirname "$0")"
-javac --release 21 -d out src/catventure/*.java
-exec java -cp out catventure.Main
+javac -d out *.java
+exec java -cp out Main
