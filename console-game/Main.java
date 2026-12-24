@@ -1,36 +1,41 @@
 // START HERE. The game goes round and round this loop, about 7 times a second.
 class Main {
+    // Every Java program starts at a line like this one. Just copy it for now.
     public static void main(String[] args) throws Exception {
         Screen.open();
 
         Game game = new Game();
-        String moves = "";       // every move so far, like "aaawwd"
-        char steer = ' ';        // the last way you steered
+        String moves = "";         // every move so far, like "aaawwd"
+        char steer = ' ';          // the last way you steered
         boolean paused = false;
+        boolean running = true;
 
-        while (true) {
+        while (running) {
             // 1. Draw
-            Screen.show(game.draw() + "arrows or WASD | P pause | . next frame | , go back | R again | Q quit");
-            Thread.sleep(140);
+            Screen.show(game.draw());
+            Thread.sleep(140);     // wait 140 thousandths of a second
 
             // 2. Read a key
             char key = Screen.readKey();
-            boolean oneFrame = false;
+            boolean playOneFrame = false;
 
-            if (key == 'q') break;
-            if (key == 'p') paused = !paused;
-            if (key == 'w' || key == 'a' || key == 's' || key == 'd') steer = key;
+            if (key == 'w' || key == 'a' || key == 's' || key == 'd') {
+                steer = key;
+            }
+            if (key == 'p') {
+                paused = !paused;  // ! means "not", so this flips it
+            }
             if (key == '.') {
                 paused = true;
-                oneFrame = true;
+                playOneFrame = true;
             }
             if (key == ',' && moves.length() > 0) {
                 // Time travel! Rub out the last move, then replay all the others.
                 paused = true;
                 moves = moves.substring(0, moves.length() - 1);
                 game = new Game();
-                for (char move : moves.toCharArray()) {
-                    game.playFrame(move);
+                for (int i = 0; i < moves.length(); i++) {
+                    game.playFrame(moves.charAt(i));
                 }
             }
             if (key == 'r') {
@@ -39,11 +44,20 @@ class Main {
                 steer = ' ';
                 paused = false;
             }
+            if (key == 'q') {
+                running = false;
+            }
 
             // 3. Play one frame
-            if ((!paused || oneFrame) && steer != ' ' && !game.isOver()) {
+            if (!paused) {
+                playOneFrame = true;
+            }
+            if (steer == ' ' || game.isOver()) {
+                playOneFrame = false;   // not started yet, or finished
+            }
+            if (playOneFrame) {
                 game.playFrame(steer);
-                moves += steer;
+                moves = moves + steer;
             }
         }
 

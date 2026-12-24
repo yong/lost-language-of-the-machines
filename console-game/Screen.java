@@ -1,13 +1,7 @@
 // THE BORING BOX. You do not need to read this file to understand the game.
 // It does the fiddly jobs: colours, reading keys, and tidying up afterwards.
+// It uses Java you have not met yet, and that is fine.
 class Screen {
-    // Colours are numbers from 0 to 255. Try some others!
-    static final int BLUE = 18;
-    static final int ORANGE = 208;
-    static final int RED = 196;
-    static final int PINK = 213;
-    static final int YELLOW = 220;
-
     static String oldSettings = "";
 
     static String block(int colour, String text) {
@@ -18,7 +12,7 @@ class Screen {
         oldSettings = stty("-g");
         if (!oldSettings.isEmpty()) stty("-icanon -echo");
         Runtime.getRuntime().addShutdownHook(new Thread(Screen::tidyUp));   // Ctrl-C too
-        System.out.print("\033[?1049h\033[?25l");
+        System.out.print("\033[2J\033[?25l");
     }
 
     // Leaving the program runs tidyUp.
@@ -27,14 +21,14 @@ class Screen {
     }
 
     static void tidyUp() {
-        System.out.print("\033[?25h\033[?1049l");
+        System.out.print("\033[?25h");
         System.out.flush();
         if (!oldSettings.isEmpty()) stty(oldSettings);
     }
 
     // Draws on top of the old picture, so it does not flicker.
     static void show(String text) {
-        System.out.print("\033[H" + text.replace("\n", "\033[K\n") + "\033[K\033[J");
+        System.out.print("\033[H" + text.replace("\n", "\033[K\n") + "\033[J");
         System.out.flush();
     }
 

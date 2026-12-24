@@ -1,5 +1,8 @@
 // The maze is a picture made of letters. Change the picture, change the game!
 //   # is a wall     . is a fish     a space is empty floor
+//
+// x counts across from the left. y counts down from the top. Both start at 0,
+// so the top left corner is x 0, y 0.
 class Maze {
     String[] picture = {
         "###################",
@@ -23,19 +26,28 @@ class Maze {
         "###################",
     };
 
-    char[][] squares = new char[picture.length][];   // rows of letters we can change
+    // Java can't change a letter inside a String, so we copy the picture into
+    // squares, where we can. squares[y][x] is the letter in row y, column x.
+    char[][] squares = new char[picture.length][];
     int fishLeft = 0;
 
     Maze() {
         for (int y = 0; y < picture.length; y++) {
             squares[y] = picture[y].toCharArray();
-            for (char square : squares[y]) {
-                if (square == '.') fishLeft++;
+            for (int x = 0; x < squares[y].length; x++) {
+                if (squares[y][x] == '.') {
+                    fishLeft++;    // ++ means "add 1"
+                }
             }
         }
     }
 
     boolean isWall(int x, int y) {
+        // Off the edge counts as wall, so nobody can fall out of the maze.
+        // || means "or".
+        if (y < 0 || y >= squares.length || x < 0 || x >= squares[y].length) {
+            return true;
+        }
         return squares[y][x] == '#';
     }
 
