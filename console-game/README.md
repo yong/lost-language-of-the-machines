@@ -15,8 +15,38 @@ There, press Enter after each key. Every Enter plays one frame.
 | R | start again |
 | Q | quit |
 
-There is also a web version: open `web/index.html` in a browser. It is the same
-game in JavaScript, so if you change a rule here, change it there too.
+## Now in 3D
+
+```
+./play3d.sh
+```
+
+This opens the same game in your web browser, built from blocks. The rules did
+not change at all. `Game` has a second way to draw itself, called `draw3D`, and
+it works like `System.out.println`: one line for each thing you want to see.
+
+```java
+Blocks.put(2, 0, "brick");        // a block at x 2, y 0
+Blocks.put(2, 0, 1, "gold");      // another one on top of it
+Blocks.cat(0, 2, 208, "^_^");     // x, y, colour, face
+Blocks.say("Hello, world!");      // words at the top
+Blocks.show();                    // done! show it all
+```
+
+That is nearly all of `HelloBlocks.java`. Run it with `./play3d.sh HelloBlocks`,
+then change it and run it again. The page wakes up by itself.
+
+Blocks you can use: `stone` `brick` `wood` `gold` `grass` `dirt` `sand` `leaves`
+`snow` `water`, and `fish`. Spell one wrong and you get a pink checkerboard.
+
+**Try this:** build a house. Then change `"stone"` to `"leaves"` in `draw3D`.
+
+`Blocks` is a second boring box: use it, but you do not have to read it.
+
+## On the web
+
+There is also a web version: open `web/index.html` (or `web/3d.html`) in a browser. It is
+the same game in JavaScript (`web/game.js`), so if you change a rule here, change it there too.
 
 ## The one big idea
 
@@ -40,7 +70,7 @@ Each new kind only says **what is different about it**.
 4. `Dog`, then `SneakyDog` and `SillyDog`
 5. `Game` - the rules
 
-Skip `Screen`. It is the boring box.
+Skip `Screen` and `Blocks`. They are the boring boxes.
 
 ## Words you will meet
 

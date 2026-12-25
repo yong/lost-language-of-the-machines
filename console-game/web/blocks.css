@@ -1,0 +1,23 @@
+/* The look of both 3D pages: 3d.html and java.html */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#3f8fd8;color:#fff;font:24px/1.15 VT323,ui-monospace,Menlo,Consolas,monospace;overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#say{position:fixed;top:10px;left:10px;right:10px;width:fit-content;margin:auto;padding:8px 12px;white-space:pre-line;text-align:center;background:#101838d9;border-radius:8px;pointer-events:none}
+@media(max-width:480px){#say{font-size:21px}}
+#say:empty{display:none}
+#pad{position:fixed;left:0;right:0;bottom:0;max-width:760px;margin:auto;padding:10px;display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
+#pad button{pointer-events:auto}
+#tools,#steer{display:grid;gap:7px;grid-auto-rows:50px}
+#tools{grid-template-columns:repeat(2,minmax(0,78px))}
+#steer{grid-template-columns:repeat(3,56px)}
+#steer [data-key=w]{grid-column:2}
+#steer [data-key=a]{grid-column:1}
+button{font:inherit;color:#fff;background:#2b2bd0;border:0;border-radius:8px;box-shadow:0 3px 0 #101070;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active{background:#4a4af0}
+button:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#steer button{background:#ff8700;color:#000;box-shadow:0 3px 0 #9a5200}
+#steer button:active{background:#ffaf5f}
+#zoom{grid-column:span 2}
+svg{width:24px;height:24px;display:block;margin:auto;fill:currentColor}

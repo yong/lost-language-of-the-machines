@@ -91,6 +91,40 @@ public class Game {
         return text;
     }
 
+    // The same picture in 3D. Nothing else in the game had to change!
+    public void draw3D() {
+        for (int y = 0; y < maze.getHeight(); y++) {
+            for (int x = 0; x < maze.getWidth(); x++) {
+                if (maze.isWall(x, y)) {
+                    Blocks.put(x, y, "stone");
+                } else {
+                    Blocks.put(x, y, -1, "sand");   // -1 is the ground
+                }
+                if (maze.isFish(x, y)) {
+                    Blocks.put(x, y, "fish");
+                }
+            }
+        }
+        if (maze.getFishLeft() == 0) {
+            Blocks.cat(cat.getX(), cat.getY(), green, "^o^");
+        } else {
+            Blocks.cat(cat.getX(), cat.getY(), orange, cat.getFace());
+        }
+        for (Dog dog : dogs) {
+            if (dog.isAsleep()) {
+                Blocks.dog(dog.getX(), dog.getY(), dog.getColour(), "zzz");
+            } else {
+                Blocks.dog(dog.getX(), dog.getY(), dog.getColour(), dog.getFace());
+            }
+        }
+        String hearts = "";
+        for (int i = 0; i < lives; i++) {
+            hearts = hearts + "<3 ";
+        }
+        Blocks.say(hearts + "  score " + score + "   " + maze.getFishLeft() + " fish to go");
+        Blocks.say(message);
+    }
+
     // The name of the game, a heart for each life, and the score.
     private String drawTop() {
         String text = Screen.ink(orange, "^_^ CATVENTURE") + "   ";

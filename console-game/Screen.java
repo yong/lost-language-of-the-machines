@@ -19,11 +19,7 @@ public class Screen {
         System.out.print("\033[2J\033[?25l");
     }
 
-    // Leaving the program runs tidyUp.
-    public static void close() {
-        System.exit(0);
-    }
-
+    // Runs by itself when the program ends.
     private static void tidyUp() {
         System.out.print("\033[?25h");
         System.out.flush();

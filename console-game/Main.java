@@ -2,7 +2,10 @@
 public class Main {
     // Every Java program starts at a line like this one. Just copy it for now.
     public static void main(String[] args) throws Exception {
-        Screen.open();
+        boolean in3D = args.length > 0;   // ./play3d.sh starts us with the word "3d"
+        if (!in3D) {
+            Screen.open();
+        }
 
         Game game = new Game();
         String moves = "";         // every move so far, like "aaawwd"
@@ -12,11 +15,21 @@ public class Main {
 
         while (running) {
             // 1. Draw
-            Screen.show(game.draw());
+            if (in3D) {
+                game.draw3D();
+                Blocks.show();
+            } else {
+                Screen.show(game.draw());
+            }
             Thread.sleep(140);     // wait 140 thousandths of a second
 
             // 2. Read a key
-            char key = Screen.readKey();
+            char key;
+            if (in3D) {
+                key = Blocks.readKey();
+            } else {
+                key = Screen.readKey();
+            }
             boolean playOneFrame = false;
 
             if (key == 'w' || key == 'a' || key == 's' || key == 'd') {
@@ -61,6 +74,6 @@ public class Main {
             }
         }
 
-        Screen.close();
+        System.exit(0);
     }
 }

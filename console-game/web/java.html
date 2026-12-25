@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="stylesheet" href="blocks.css">
+</head>
+<body>
+<canvas id="view" data-shift="0.14" aria-label="The block world"></canvas>
+<p id="say" aria-live="polite">Building the world...</p>
+<div id="pad">
+  <div id="tools">
+    <button id="pause" data-key="p">Pause</button>
+    <button id="again" data-key="r">Again</button>
+    <button id="back" data-key="," aria-label="Go back one frame">&lt; Back</button>
+    <button id="next" data-key="." aria-label="Play one frame">Next &gt;</button>
+    <button id="zoom">See it all</button>
+  </div>
+  <div id="steer">
+    <button id="up" data-key="w" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 5l9 14H3z"/></svg></button>
+    <button id="lt" data-key="a" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M5 12l14-9v18z"/></svg></button>
+    <button id="dn" data-key="s" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 19L3 5h18z"/></svg></button>
+    <button id="rt" data-key="d" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M19 12L5 21V3z"/></svg></button>
+  </div>
+</div>
+<script src="three.min.js"></script>
+<script src="blocks.js"></script>
+<script src="play.js"></script>
+<script>
+// The window for a Java program. Java sends frames; we send back keys.
+{
+const view = document.getElementById('view');
+const say = document.getElementById('say');
+const zoom = document.getElementById('zoom');
+zoom.addEventListener('click', () => { zoom.textContent = Blocks.zoom() ? 'See it all' : 'Get close'; });
+try {
+  Blocks.start(view, say);
+  const frames = new EventSource('/frames');
+  frames.onmessage = e => Blocks.frame(e.data);
+  frames.onerror = () => { say.textContent = 'Your program has stopped.\nRun it again and this page wakes up.'; };
+  listenForKeys(view, key => fetch('/key', { method: 'POST', body: key }).catch(() => {}));
+} catch (problem) {
+  say.textContent = 'This browser could not start 3D. (' + problem.message + ')';
+}
+}
+</script>
+</body>
+</html>
