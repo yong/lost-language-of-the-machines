@@ -4,90 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Build it from cubes</title>
-<meta name="claude:search" content="Five tiny Java programs shown beside the 3D picture each one makes: a cube, a stone, a wall, a cat in four shapes and a walking cat. Drag to look around, point at any cube to read its x, y and z, and step through the walk one picture at a time. White squared paper with colourful blocks. A beginner coding lesson.">
+<meta name="claude:search" content="Learn Java by building a 3D world. Write real Java in the page, press Run, and see it drawn with small cubes on squared paper: a cube, a stone, a wall, a cat in four shapes and a walking cat. Nothing to install. Mistakes are explained in plain words. A beginner coding lesson and Java playground with an editor beside a 3D view.">
+<link rel="stylesheet" href="editor/codemirror.css">
 <link rel="stylesheet" href="world.css">
 <style>
-body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
-nav{grid-column:1/-1;display:flex;gap:6px;padding:10px 12px;overflow-x:auto;background:var(--ink)}
-nav button{flex:none;border:0;background:#2b3f6b;color:#fff}
-nav button[aria-pressed=true]{background:var(--hot);color:#000}
-#code{margin:0;overflow:auto;padding:16px;background:#fff;border-right:2px solid var(--line);font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:text}
-#code i{font-style:normal;color:#51698f}
-#code b{color:#b34700}
+body{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"steps steps" "tools stage" "editor stage" "notes stage"}
+#steps{grid-area:steps;display:flex;gap:6px;padding:10px 12px;overflow-x:auto;background:var(--ink)}
+#steps button{flex:none;border:0;background:#2b3f6b;color:#fff}
+#steps button[aria-pressed=true]{background:var(--hot);color:#000}
+#tools{grid-area:tools;display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:2px solid var(--line)}
+#run{background:#157a35;border-color:#157a35;color:#fff;padding:0 22px}
+#run:active{background:#0f5c28}
+#help{margin-left:auto}
+button:disabled{opacity:.4;cursor:default}
+#editor{grid-area:editor;background:#fff;overflow:hidden}
+#stage{grid-area:stage;border-left:2px solid var(--line)}
+#stage:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
+#notes{grid-area:notes}
+#problem{padding:10px 14px;background:#fff0d9;border-top:3px solid var(--hot)}
+#problem p{margin:0;font-weight:700}
+#problem small{display:block;margin-top:2px;font-size:14px;color:#5c4a2e;overflow-wrap:anywhere}
+#printed{margin:0;padding:10px 14px;max-height:22vh;overflow:auto;background:var(--ink);color:#fff;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+[hidden]{display:none!important}
+#busy{position:absolute;inset:auto 12px 68px;margin:auto;width:fit-content;padding:8px 14px;background:#fff0d9;border:2px solid var(--hot);border-radius:12px;font-weight:700}
+.CodeMirror{height:100%;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.CodeMirror-gutters{background:#fff;border-right:1px solid #d3e2f5}
+.CodeMirror-linenumber{color:#5f7396}
+.cm-s-default .cm-comment{color:#51698f}
+.cm-s-default .cm-keyword,.cm-s-default .cm-variable-3,.cm-s-default .cm-type{color:#1f5fd0}
+.cm-s-default .cm-number{color:#b34700}
+.cm-s-default .cm-string{color:#157a35}
+.cm-s-default .cm-def,.cm-s-default .cm-variable{color:var(--ink)}
+.wrong{background:#ffe2bd}
+dialog{max-width:min(560px,calc(100vw - 24px));padding:20px;border:2px solid var(--ink);border-radius:16px;color:var(--ink)}
+dialog::backdrop{background:#14213d99}
+dialog h2{margin:0 0 10px;font-size:22px}
+dialog dt{font:700 15px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#b34700;overflow-wrap:anywhere}
+dialog dd{margin:0 0 10px}
+dialog form{display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:760px){
-body{grid-template:auto minmax(0,1.15fr) minmax(0,1fr)/minmax(0,1fr)}
-#stage{order:1}
-#code{order:2;border:0;border-top:2px solid var(--line);font-size:13px;padding:12px}
+body{grid-template:auto minmax(0,42%) auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"steps" "stage" "tools" "editor" "notes"}
+#stage{border:0;border-bottom:2px solid var(--line)}
+#tools{gap:6px;padding:6px 8px}
+#tools button{padding:0 10px;font-size:15px}
+#run{padding:0 18px!important}
+.CodeMirror{font-size:16px;line-height:1.45}
 }
 </style>
 </head>
 <body>
 <nav id="steps" aria-label="Programs"></nav>
-<pre id="code" tabindex="0"></pre>
-<div id="stage">
-  <canvas id="view" aria-label="What the program draws. Drag to look around."></canvas>
-  <p id="say" aria-live="polite"></p>
-  <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><button id="again">Again</button><span id="count"></span></div>
+<div id="tools">
+  <button id="run">Run</button>
+  <button id="stop" disabled>Stop</button>
+  <button id="reset" disabled>Start over</button>
+  <button id="help">Commands</button>
+</div>
+<div id="editor"></div>
+<div id="stage" tabindex="0" aria-label="Your world">
+  <canvas id="view" aria-label="What your program draws. Drag to look around."></canvas>
+  <p id="say" aria-live="polite">Loading...</p>
+  <p id="busy" hidden>Still working. If a loop never ends, press Stop.</p>
+  <div id="flip" hidden><button id="pause" hidden>Pause</button><button id="next" hidden>Next</button><span id="count"></span></div>
   <p id="spot"></p>
 </div>
+<div id="notes">
+  <div id="problem" role="alert" hidden><p id="problem-title"></p><small id="problem-java"></small></div>
+  <pre id="printed" tabindex="0" aria-label="Printed words" hidden></pre>
+</div>
+<dialog id="commands">
+  <h2>The World's six commands</h2>
+  <dl>
+    <dt>World.cube(x, y, z, color)</dt><dd>One small cube. x goes right, y goes up, z comes towards you.</dd>
+    <dt>World.box(x, y, z, width, height, depth, color)</dt><dd>Lots of small cubes at once.</dd>
+    <dt>World.rgb(red, green, blue)</dt><dd>Mixes a color. Each number goes from 0 to 255.</dd>
+    <dt>World.say("Hello")</dt><dd>Words at the top of the picture.</dd>
+    <dt>World.key()</dt><dd>The last key pressed. The arrow keys are 'w', 'a', 's' and 'd'.</dd>
+    <dt>World.show() or World.show(90)</dt><dd>Shows the picture. With a number, it waits that many thousandths of a second, then starts a new, empty one.</dd>
+  </dl>
+  <form method="dialog"><button>Got it</button></form>
+</dialog>
+<dialog id="sure">
+  <h2>Start over?</h2>
+  <p>This puts the first code back in this tab. Your changes here will go.</p>
+  <form method="dialog"><button value="no">Keep my code</button><button value="yes">Start over</button></form>
+</dialog>
 <script src="three.min.js"></script>
 <script src="world.js"></script>
-<script src="recorded.js"></script>
-<script>
-// Java can't run in a web page, so this plays back pictures that the real Java
-// programs drew. record.sh makes them.
-{
-const $ = id => document.getElementById(id);
-let program, at, paused, timer;
-
-function draw() {
-  clearTimeout(timer);
-  const { words, wait, number } = World.picture(program.pictures[at]);
-  $('say').textContent = words;
-  $('count').textContent = 'picture ' + number;
-  $('pause').textContent = paused ? 'Play' : 'Pause';
-  const last = at === program.pictures.length - 1;
-  $('pause').hidden = $('next').hidden = last;
-  if (!paused && !last) timer = setTimeout(() => { at++; draw(); }, wait);
-}
-
-function open(name) {
-  program = RECORDED.find(p => p.name === name) ?? RECORDED[0];
-  at = 0;
-  paused = false;
-  for (const b of $('steps').children) {
-    b.setAttribute('aria-pressed', b.id === 'step-' + program.name);
-  }
-  $('step-' + program.name).scrollIntoView({ block: 'nearest', inline: 'center' });
-  $('code').innerHTML = program.code
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .split('\n')
-    .map(line => line.replace(/(\/\/.*)$/, '<i>$1</i>'))
-    .join('\n')
-    .replace(/\b(World\.\w+)/g, '<b>$1</b>');
-  $('code').scrollTop = 0;
-  $('flip').hidden = program.pictures.length === 1;
-  World.restart();
-  draw();
-}
-
-$('steps').innerHTML = RECORDED.map((p, i) => `<button id="step-${p.name}">${i + 1}. ${p.name}</button>`).join('');
-$('steps').addEventListener('click', e => { if (e.target.id) open(e.target.id.slice(5)); });
-$('pause').addEventListener('click', () => { paused = !paused; draw(); });
-$('next').addEventListener('click', () => {
-  paused = true;
-  at = Math.min(at + 1, program.pictures.length - 1);
-  draw();
-});
-$('again').addEventListener('click', () => { at = 0; paused = false; draw(); });
-try {
-  World.start($('view'), spot => { $('spot').innerHTML = spot ? `<b>x ${spot.x}</b> <b>y ${spot.y}</b> <b>z ${spot.z}</b>` : ''; });
-  open(location.hash.slice(1));
-  addEventListener('hashchange', () => open(location.hash.slice(1)));
-} catch (problem) {
-  $('say').textContent = 'This browser could not start 3D. (' + problem.message + ')';
-}
-}
-</script>
+<script src="editor/codemirror.js"></script>
+<script src="editor/clike.js"></script>
+<script src="editor/matchbrackets.js"></script>
+<script src="editor/closebrackets.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

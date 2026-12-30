@@ -25,6 +25,9 @@ cd lessons
 ./run.sh Cube
 ```
 
+The same lessons also run in a web page, with nothing to install: write Java,
+press **Run**, and see the world beside your code.
+
 | Run | What happens | What you learn |
 | --- | --- | --- |
 | `Cube` | A gray cube. Is that a stone? | Lines run in order, colors are numbers |

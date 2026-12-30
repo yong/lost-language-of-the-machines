@@ -153,7 +153,7 @@ public class World {
         }
     }
 
-    // record.sh saves the pictures in a file, for the web page, with no window.
+    // check.sh saves the pictures in a file, to compare with the web page.
     private static boolean recording() {
         return System.getProperty("record") != null;
     }
