@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="stylesheet" href="blocks.css">
+</head>
+<body>
+<canvas id="view" data-shift="0.14" aria-label="The block world"></canvas>
+<p id="say" aria-live="polite">Building the world...</p>
+<script src="three.min.js"></script>
+<script src="blocks.js"></script>
+<script src="play.js"></script>
+<script src="controls.js"></script>
+<script>
+// The window for a Java program. Java sends frames; we send back keys.
+{
+try {
+  const controls = makeControls(key => fetch('/key', { method: 'POST', body: key }).catch(() => {}));
+  controls.show(false);
+  Blocks.start(document.getElementById('view'), controls.say);
+  const frames = new EventSource('/frames');
+  frames.onopen = () => controls.setPaused(false);
+  frames.onmessage = e => {
+    Blocks.frame(e.data);
+    controls.show(/^keys$/m.test(e.data));   // does this program read keys?
+  };
+  frames.onerror = () => {
+    controls.setPaused(false);
+    controls.show(false);
+    controls.say('Your program has stopped.\nRun it again and this page wakes up.');
+  };
+} catch (problem) {
+  document.getElementById('say').textContent = 'This browser could not start 3D. (' + problem.message + ')';
+}
+}
+</script>
+</body>
+</html>

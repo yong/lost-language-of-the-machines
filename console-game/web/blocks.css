@@ -1,0 +1,40 @@
+/* The look of both 3D pages: 3d.html and java.html */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#3f8fd8;color:#fff;font:24px/1.15 VT323,ui-monospace,Menlo,Consolas,monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#say{position:fixed;top:10px;left:10px;right:68px;width:fit-content;margin:0;padding:7px 12px;white-space:pre-line;background:#101838d9;border-radius:10px;pointer-events:none}
+#say:empty{display:none}
+@media(max-width:480px){#say{font-size:20px}}
+button{font:inherit;color:#fff;background:#101838d9;border:0;border-radius:12px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active{background:#2b2bd0}
+button:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+svg{width:24px;height:24px;display:block;margin:auto;fill:currentColor}
+#corner{position:fixed;top:10px;right:10px;display:grid;gap:8px}
+#corner button{width:50px;height:50px;padding:0}
+#hands{position:fixed;left:0;right:0;bottom:0;padding:0 10px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
+#hands>*{pointer-events:auto}
+#time,#again{display:none}
+.paused #time{display:flex;gap:4px;padding:5px;background:#101838d9;border-radius:16px}
+#time button{width:72px;height:56px;padding:0;font-size:18px;line-height:1;background:none}
+#time button:active{background:#2b2bd0}
+#time svg{margin-bottom:3px}
+#time #play{background:#ff8700;color:#000}
+.over #again{display:block;min-height:60px;padding:0 32px;font-size:30px;background:#ff8700;color:#000;box-shadow:0 0 0 4px #fff6}
+#stick{position:relative;width:132px;height:132px;border-radius:50%;background:#10183880;box-shadow:inset 0 0 0 3px #ffffff80;touch-action:none;cursor:grab}
+.holding #stick{pointer-events:none}
+#knob{position:absolute;inset:35px;border-radius:50%;background:#ff8700;box-shadow:inset 0 -5px 0 #c96500,0 3px 8px #0006}
+#stick i{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.65}
+#stick i.on{opacity:1;filter:drop-shadow(0 0 4px #ffd700)}
+#stick [data-way=w]{left:57px;top:3px;border-bottom-color:#fff}
+#stick [data-way=s]{left:57px;bottom:3px;border-top-color:#fff}
+#stick [data-way=a]{top:57px;left:3px;border-right-color:#fff}
+#stick [data-way=d]{top:57px;right:3px;border-left-color:#fff}
+/* It glows until you have used it once */
+body:not(.steered) #knob{animation:glow 1.4s ease-in-out infinite alternate}
+@keyframes glow{to{background:#ffc266;box-shadow:inset 0 -5px 0 #c96500,0 0 22px 6px #ffd700}}
+@media(prefers-reduced-motion:reduce){body:not(.steered) #knob{animation:none;box-shadow:0 0 22px 6px #ffd700}}
+.over #pause,.keyboard #stick,.over #stick,.nokeys #corner,.nokeys #hands{display:none}
+/* A phone on its side: put the time buttons beside the stick, not on top of it */
+@media(max-height:460px){#hands{flex-direction:row-reverse;justify-content:space-between;align-items:end;padding-inline:24px}}

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catventure console game</title>
+<meta name="claude:search" content="A maze chase game played as a cat made of keyboard characters. Steer with arrows, buttons or swipes, drink all the milk and dodge three dogs. Pause, play one frame at a time, or rewind. Looks like a retro text console: black screen, blue walls, bright faces. Also called an arcade maze or dot-eating game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b0b3a;color:#eee;font:22px/1 VT323,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;overflow-x:clip}
+/* The board is square and shrinks so that the buttons always fit under it. */
+main{--w:max(280px,min(100vw - 20px,100dvh - 272px,760px));width:var(--w);margin:auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding-block:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#screen{background:#111;border-radius:10px;padding:8px 0 0;overflow:hidden;box-shadow:0 0 0 3px #2b2bd0,0 10px 30px #0008}
+header,#bar{display:flex;align-items:center;gap:10px;padding:0 10px 6px;white-space:nowrap}
+h1{margin:0;font-size:24px;font-weight:400;color:#ff8700}
+#hearts{color:#ff5f5f;flex:1}
+#milk{color:#fff}
+#track{flex:1;height:14px;background:#444}
+#full{height:100%;width:0;background:#fff}
+#board{container-type:inline-size;display:grid;grid-template-columns:repeat(19,1fr);aspect-ratio:1;touch-action:none}
+#board i{font:normal 4.3cqw/5.26cqw VT323,ui-monospace,Menlo,monospace;text-align:center;white-space:pre;overflow:hidden}
+#message{margin:0;padding:7px 10px;min-height:36px;color:#ffd700}
+#message.win{background:#0f0;color:#000}
+#message.lose{background:#f00;color:#000}
+#pad{display:flex;justify-content:space-between;gap:12px}
+#tools,#steer{display:grid;gap:6px;grid-auto-rows:52px}
+#tools{grid-template-columns:repeat(2,minmax(0,76px))}
+#steer{grid-template-columns:repeat(3,56px)}
+#steer [data-key=w]{grid-column:2}
+#steer [data-key=a]{grid-column:1}
+button{font:inherit;color:#eee;background:#2b2bd0;border:0;border-radius:8px;box-shadow:0 3px 0 #000080;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active{background:#4a4af0}
+button:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+#steer button{background:#ff8700;color:#000;box-shadow:0 3px 0 #9a5200}
+#steer button:active{background:#ffaf5f}
+svg{width:24px;height:24px;display:block;margin:auto;fill:currentColor}
+</style>
+</head>
+<body>
+<main>
+  <div id="screen">
+    <header><h1>^_^ CATVENTURE</h1><span id="hearts"></span><span id="score"></span></header>
+    <div id="bar"><span id="milk">[~]</span><div id="track"><div id="full"></div></div><span id="left"></span></div>
+    <div id="board" role="img" aria-label="The maze"></div>
+    <p id="message" aria-live="polite"></p>
+  </div>
+  <div id="pad">
+    <div id="tools">
+      <button id="pause" data-key="p">Pause</button>
+      <button id="again" data-key="r">Again</button>
+      <button id="back" data-key="," aria-label="Go back one frame">&lt; Back</button>
+      <button id="next" data-key="." aria-label="Play one frame">Next &gt;</button>
+    </div>
+    <div id="steer">
+      <button id="up" data-key="w" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 5l9 14H3z"/></svg></button>
+      <button id="lt" data-key="a" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M5 12l14-9v18z"/></svg></button>
+      <button id="dn" data-key="s" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 19L3 5h18z"/></svg></button>
+      <button id="rt" data-key="d" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M19 12L5 21V3z"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<script src="game.js"></script>
+<script src="play.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const cells = [];
+for (let i = 0; i < 19 * 19; i++) cells.push($('board').appendChild(document.createElement('i')));
+
+function draw(game, paused) {
+  $('pause').textContent = paused ? 'Play' : 'Pause';
+  $('hearts').textContent = '<3 '.repeat(game.lives);
+  $('score').textContent = 'score ' + game.score;
+  $('left').textContent = game.maze.milkLeft + ' to go';
+  $('full').style.width = 100 * (1 - game.maze.milkLeft / game.maze.milkAtStart) + '%';
+  // Phones have no R key, so name the button instead.
+  const message = paused && !game.isOver()
+    ? 'PAUSED. Try Back and Next.'
+    : game.message.replace('Press R', 'Press Again');
+  if ($('message').textContent !== message) $('message').textContent = message;
+  $('message').className = game.lives === 0 ? 'lose' : game.maze.milkLeft === 0 ? 'win' : '';
+  cells.forEach((cell, i) => {
+    const s = game.square(i % 19, Math.floor(i / 19));
+    const colour = COLOURS[s.colour] ?? '';
+    if (cell.textContent !== s.text) cell.textContent = s.text;
+    cell.style.background = s.block ? colour : '';
+    cell.style.color = s.block ? '#000' : colour;
+  });
+}
+
+startGame(draw, send => {
+  listenForKeys(send);
+  listenForSwipes($('board'), send);
+});
+}
+</script>
+</body>
+</html>

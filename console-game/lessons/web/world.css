@@ -1,0 +1,16 @@
+:root{color-scheme:light;--ink:#14213d;--line:#8db4e3;--hot:#ff8700}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#f4f7fb;color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+#stage{position:relative;overflow:hidden;height:100%}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#say{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);margin:0;padding:8px 14px;background:#fff;border:2px solid var(--ink);border-radius:14px;font-size:20px;font-weight:700;white-space:pre-line;pointer-events:none}
+#say:empty,#spot:empty{display:none}
+#spot{position:absolute;right:12px;bottom:12px;margin:0;padding:5px 10px;background:#fffd;border-radius:8px;font:700 16px ui-monospace,Menlo,Consolas,monospace;pointer-events:none}
+#spot b:nth-child(1){color:#d62839}#spot b:nth-child(2){color:#1c8a3a}#spot b:nth-child(3){color:#1f5fd0}
+#flip{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:8px}
+#flip[hidden]{display:none}
+button{font:inherit;font-weight:700;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:active{background:#ffe2bd}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#count{font:700 15px ui-monospace,Menlo,Consolas,monospace}

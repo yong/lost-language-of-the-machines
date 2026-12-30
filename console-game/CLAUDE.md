@@ -1,0 +1,99 @@
+# console-game — teaching Java by building a game
+
+Separate from the book. The book's rules in the root `CLAUDE.md` (JavaScript,
+chat chapters, Gate 0-2) do not apply in this folder; its taste rules do.
+
+**The reader is a middle-school beginner** at a computer with Java, who has
+never written a program. **The point:** a fun game can be built from simple
+knowledge. If a file needs more than that, the file is wrong.
+
+## The author's calls — do not change without asking
+
+- **The engine is a black box as easy as `System.out.println`.** Building 3D
+  from the ground is too much for a beginner, so a well designed API is a must.
+- **The student describes every picture; the world does the asking.** `draw()`
+  answers "what do you look like right now?", about ten times a second, always
+  from an empty world. (React's idea, on a steady beat.) There is no `show`,
+  `erase`, `main` or game loop to learn. Pause and Next still step through the
+  pictures, because frame by frame is a lesson.
+- **Intuitive beats short, and beats what professionals are used to.** `show`
+  was cut for that reason. Start from what a beginner already expects, and
+  invent if you must. The author likes to be offered something creative.
+- **No magic words as parameters.** Not `put("stone")`. The student builds a
+  stone, and `Stone.build(...)` becomes a word they taught the computer.
+- **Build up, step by step, as a story.** Each program ends on something that
+  is not good enough yet, and the next one fixes it: a cube → it does not look
+  like a stone → build a stone → build a wall → a cat.
+- **One thing can have several shapes.** A cat stands, steps, sits and sleeps.
+  Swapping shapes between pictures is how it walks.
+- **Simple ideas only.** Conditions, loops, methods, classes, `public` /
+  `private` and "a cat is an animal" are fine. Hard abstract ideas are not: no
+  interfaces, abstract classes, lambdas, streams or generics in files students
+  read. Names are things a kid can picture (`Cat`, `Dog`; never `Actor`).
+- **It has to look good.** Faces, colour, light. A thing must be recognised
+  without being told what it is (the fish were not; the milk bottles are).
+- **Controls feel like a phone game**, not like a keyboard drawn on glass.
+- **The goal is a choice of route**: a few bottles, not one on every square.
+- **Always give a link to try.** The author tests in a browser.
+- **Java, in the browser.** Settled. Students never install anything: the editor,
+  Run and an empty 3D world are already there, the way a terminal is.
+- **Think before coding.** When asked for a design, give the design and wait.
+
+## The lesson engine (`lessons/World.java`)
+
+Four commands and no more without a good reason: `color`, `box`, `say`, `key`.
+
+- **Everything reads "who, dot, does what"**: `World.box`, `Stone.build`,
+  `Cat.step`. The prefix stays: it says who does it, and typing `World.` lists
+  all it can do. `draw()` is the answer to the world; `build()` is a word of
+  the student's own.
+- **The engine hides how computers draw. It never hides how the game decides.**
+  Score, winning, losing and chasing are the student's own code.
+- **It knows nothing but coloured boxes.** No stone, cat or milk inside it.
+- **A color is a crayon**: pick it up, and it stays until the next one.
+- **Whole numbers only.** A square is 8 small cubes. No decimals. In a `box`,
+  a double space parts "where" from "how big".
+- **`y` is height**; `x` goes right and `z` comes towards you. Every spot can be
+  pointed at to read its numbers, and the page names the number being typed.
+- **A later box paints over an earlier one.** The newest `say` wins.
+- **`key()` gives one answer for a whole picture.** A tap counts once; a held
+  key keeps counting.
+- **Mistakes get a kind answer** in plain words, on the line they happened.
+- Boring boxes (`World`, `Screen`, `Blocks`) are labelled so students skip them.
+- Learn from real games, never name them or copy their look in student files.
+
+## The path
+
+1. cube, stone: lines run in order, colours are numbers
+2. their own `Stone.build`: methods
+3. a wall: loops
+4. a cat with shapes, then walking: variables, `if`
+5. *(next)* steering, then milk, a score and a dog: a full game
+6. a maze drawn with letters: arrays
+7. many dogs, then a sneaky one: classes, `extends`
+
+The finished game (`Main`, `Game`, `Blocks`) is where this path ends up. It
+still uses the older `Blocks` engine, which does take words like `"stone"`.
+
+## The web page (`lessons/web`)
+
+- `./page.sh` gathers it in `out/page`. `compile.js` turns Java into Wasm with
+  TeaVM, `run.js` runs it, `app.js` is the page, `world.js` draws.
+- Compiling and running each have their own worker, so the page never freezes
+  and Stop always works.
+- Every mistake gets one plain sentence, then Java's own words in small print.
+  Show the first mistake only; the rest are usually its echoes.
+- **The compiler is not in git.** This repository is public and TeaVM's compiler
+  contains OpenJDK's (GPL). `get-compiler.sh` fetches it and checks it is the
+  copy we tested. Settle the licence terms before the page goes public.
+
+## Checking work
+
+- The Java game and `web/game.js` hold the same rules. Change both, and compare
+  them picture by picture before saying they match.
+- `lessons/check.sh` plays with the real page: every lesson, the usual mistakes,
+  steering, Pause and Stop. Run it after any change in `lessons`. One part
+  alone: `node check.js lessons`, `mistakes` or `playing`.
+- In the page's launcher, catching a crash and resting between pictures must
+  stay in separate methods, or TeaVM loses the crash's line number.
+- Look at a picture of every change before handing it over.
