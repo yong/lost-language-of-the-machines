@@ -43,11 +43,11 @@ function setState(next) {
 function say(words) { $('say').textContent = words; }
 
 function complain(title, detail, where) {
+  if (where && where.file !== lesson) open(where.file);   // this clears the old message
   $('problem').hidden = false;
   $('problem-title').textContent = title;
   $('problem-java').textContent = detail ? 'Java says: ' + detail : '';
   if (where) {
-    if (where.file !== lesson) open(where.file);
     mark = editor.addLineClass(where.line - 1, 'wrap', 'wrong');
     editor.scrollIntoView({ line: where.line - 1, ch: 0 }, 80);
   }
@@ -197,7 +197,7 @@ function compiled({ id, program, problems }) {
     const first = problems.find(p => p.file && p.file !== START + '.java' && p.file !== 'World.java') ?? problems[0];
     const file = first?.file?.replace('.java', '');
     if (file in docs && first.line > 0) {
-      complain(`Line ${first.line}: ${explain(first.message)}`, first.message.split('\n')[0], { file, line: first.line });
+      complain(`${place(file, first.line)}: ${explain(first.message)}`, first.message.split('\n')[0], { file, line: first.line });
     } else {
       complain('Something went wrong while building this.', first?.message ?? '');
     }
@@ -231,6 +231,9 @@ function heard(news) {
   }
 }
 
+// Lessons use each other, so the mistake may be in another tab.
+const place = (file, line) => (file === lesson ? 'Line ' : `In ${file}, line `) + line;
+
 const CRASHES = {
   ArithmeticException: 'The computer cannot divide by zero.',
   ArrayIndexOutOfBoundsException: 'That spot is past the end of the list.',
@@ -245,7 +248,7 @@ function crashed(problem, trace) {
   const title = CRASHES[type] ?? (words || 'The program crashed.');
   const spots = [...trace.matchAll(/(\w+)\.java:(\d+)/g)].map(([, file, line]) => ({ file, line: Number(line) }));
   const spot = spots.find(s => s.file in docs && s.line > 0);
-  complain(spot ? `Line ${spot.line}: ${title}` : title, type, spot);
+  complain(spot ? `${place(spot.file, spot.line)}: ${title}` : title, type, spot);
 }
 
 function draw() {

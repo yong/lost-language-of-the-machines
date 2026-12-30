@@ -163,6 +163,13 @@ async function playing() {
   check('the line is whole', (await p.page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.getLine(2))) === '        World.box(1, 2);');
   await p.photo('numbers');
 
+  await p.page.click('#step-Stone');
+  await p.page.click('#run');
+  await p.page.waitForSelector('#problem:not([hidden])');
+  check('a mistake in another tab is named', (await p.text('problem-title')).startsWith('In Cube, line 3: World.box needs 6'), await p.text('problem-title'));
+  await p.page.click('#reset');
+  await p.page.click('#sure button[value=yes]');
+
   // A maze with a single bottle, next to the cat
   await p.page.click('#step-Maze');
   await p.page.evaluate(() => {
@@ -176,7 +183,7 @@ async function playing() {
   await p.page.keyboard.press('ArrowLeft');
   await p.page.waitForTimeout(150);
   await p.page.keyboard.press('ArrowLeft');
-  check('drinking it all wins', await p.says('You drank it all! You win!'), await p.text('say'));
+  check('drinking it all wins', await p.says('You drank it all! You win!'), await p.text('say') + ' / ' + await p.text('problem-title') + ' / ' + await p.text('problem-java'));
 
   const phone = await visit(390, 640, true);
   await phone.page.tap('#step-Walk');
@@ -195,13 +202,12 @@ async function playing() {
   await phone.page.evaluate(() => { window.sent = []; const real = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m) { sent.push(m.down ? String.fromCharCode(m.down) : m.up ? '-' : ''); real.call(this, m); }; });
   await touch('touchStart', 200, 300);
   for (let i = 1; i < 7; i++) await touch('touchMove', 200 - i * 8, 300);
-  await phone.page.waitForTimeout(300);
+  check('phone: the game has begun', await phone.says('♥♥♥  Milk'), await phone.text('say'));
   await phone.photo('phone-game');
   for (let i = 1; i < 7; i++) await touch('touchMove', 152, 300 - i * 8);
   await touch('touchEnd');
   const sent = (await phone.page.evaluate(() => sent)).join('');
   check('phone: one slide steers twice', sent === 'aw-', sent);
-  check('phone: the game has begun', await phone.says('♥♥♥  Milk'), await phone.text('say'));
   check('phone game: nothing sticks out', await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   check('phone: buttons are big enough', await phone.page.evaluate(() => [...document.querySelectorAll('button, input')].every(b => !b.offsetHeight || b.offsetHeight >= 44)));
 }
