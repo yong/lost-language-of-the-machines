@@ -2,7 +2,7 @@
 // cubes, standing on squared paper. picture(text) reads one picture:
 //
 //   box x y z width height depth color
-//   say words      wait thousandths      picture number
+//   say words      picture number
 const World = (() => {
   THREE.ColorManagement.legacyMode = false;
 
@@ -421,13 +421,12 @@ const World = (() => {
 
   function picture(text) {
     const boxes = [], words = [];
-    let wait = null, number = 0;
+    let number = 0;
     for (const line of text.split('\n')) {
       const gap = line.indexOf(' ');
       const command = line.slice(0, gap), rest = line.slice(gap + 1);
       if (command === 'box') boxes.push(rest.split(' ').map(Number));
       if (command === 'say') words.push(rest);
-      if (command === 'wait') wait = Number(rest);
       if (command === 'picture') number = Number(rest);
     }
     update(boxes);
@@ -440,12 +439,13 @@ const World = (() => {
       seen.z0 = Math.min(seen.z0, z); seen.z1 = Math.max(seen.z1, z + d);
     }
     if (seen && JSON.stringify(seen) !== before) drawNumbers();
-    return { words: words.join('\n'), wait, number };
+    return { words: words.join('\n'), number, empty: !boxes.length && !words.length };
   }
 
   // A new program: forget where the last one put things.
   function restart() {
     seen = null;
+    scene.remove(numbers);
     Object.assign(view, { zoom: 1, turn: 0.7, tilt: 0.5, fresh: true });
     pointer.visible = false;
   }

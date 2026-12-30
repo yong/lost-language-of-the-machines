@@ -11,10 +11,16 @@ knowledge. If a file needs more than that, the file is wrong.
 
 - **The engine is a black box as easy as `System.out.println`.** Building 3D
   from the ground is too much for a beginner, so a well designed API is a must.
-- **Drawing frame by frame is a lesson, not a cost.** A game is a flipbook:
-  draw a picture, change a number, draw again. Never hide it.
+- **The student describes every picture; the world does the asking.** `draw()`
+  answers "what do you look like right now?", about ten times a second, always
+  from an empty world. (React's idea, on a steady beat.) There is no `show`,
+  `erase`, `main` or game loop to learn. Pause and Next still step through the
+  pictures, because frame by frame is a lesson.
+- **Intuitive beats short, and beats what professionals are used to.** `show`
+  was cut for that reason. Start from what a beginner already expects, and
+  invent if you must. The author likes to be offered something creative.
 - **No magic words as parameters.** Not `put("stone")`. The student builds a
-  stone, and `Stone.draw(...)` becomes a word they taught the computer.
+  stone, and `Stone.build(...)` becomes a word they taught the computer.
 - **Build up, step by step, as a story.** Each program ends on something that
   is not good enough yet, and the next one fixes it: a cube → it does not look
   like a stone → build a stone → build a wall → a cat.
@@ -35,27 +41,33 @@ knowledge. If a file needs more than that, the file is wrong.
 
 ## The lesson engine (`lessons/World.java`)
 
-Agreed suggestions. Six commands and no more without a good reason:
-`cube`, `box`, `rgb`, `say`, `key`, `show`.
+Four commands and no more without a good reason: `color`, `box`, `say`, `key`.
 
+- **Everything reads "who, dot, does what"**: `World.box`, `Stone.build`,
+  `Cat.step`. The prefix stays: it says who does it, and typing `World.` lists
+  all it can do. `draw()` is the answer to the world; `build()` is a word of
+  the student's own.
 - **The engine hides how computers draw. It never hides how the game decides.**
   Score, winning, losing and chasing are the student's own code.
 - **It knows nothing but coloured boxes.** No stone, cat or milk inside it.
-- **Whole numbers only.** A square is 8 small cubes. No decimals.
+- **A color is a crayon**: pick it up, and it stays until the next one.
+- **Whole numbers only.** A square is 8 small cubes. No decimals. In a `box`,
+  a double space parts "where" from "how big".
 - **`y` is height**; `x` goes right and `z` comes towards you. Every spot can be
-  pointed at to read its numbers.
-- **A later box paints over an earlier one**, so details are added on top.
-- **Mistakes get a kind answer** in plain words: a colour over 255, a box with
-  no width, a forgotten `show()`.
+  pointed at to read its numbers, and the page names the number being typed.
+- **A later box paints over an earlier one.** The newest `say` wins.
+- **`key()` gives one answer for a whole picture.** A tap counts once; a held
+  key keeps counting.
+- **Mistakes get a kind answer** in plain words, on the line they happened.
 - Boring boxes (`World`, `Screen`, `Blocks`) are labelled so students skip them.
 - Learn from real games, never name them or copy their look in student files.
 
 ## The path
 
 1. cube, stone: lines run in order, colours are numbers
-2. their own `Stone.draw`: methods
+2. their own `Stone.build`: methods
 3. a wall: loops
-4. a cat with shapes, then walking: variables, `while`, `if`
+4. a cat with shapes, then walking: variables, `if`
 5. *(next)* steering, then milk, a score and a dog: a full game
 6. a maze drawn with letters: arrays
 7. many dogs, then a sneaky one: classes, `extends`
@@ -79,7 +91,9 @@ still uses the older `Blocks` engine, which does take words like `"stone"`.
 
 - The Java game and `web/game.js` hold the same rules. Change both, and compare
   them picture by picture before saying they match.
-- `lessons/check.sh` runs every lesson in desktop Java and in the web page, and
-  the pictures must match exactly. Run it after changing a lesson or either
-  `World.java`: there are two, with the same commands and the same messages.
+- `lessons/check.sh` plays with the real page: every lesson, the usual mistakes,
+  steering, Pause and Stop. Run it after any change in `lessons`. One part
+  alone: `node check.js lessons`, `mistakes` or `playing`.
+- In the page's launcher, catching a crash and resting between pictures must
+  stay in separate methods, or TeaVM loses the crash's line number.
 - Look at a picture of every change before handing it over.

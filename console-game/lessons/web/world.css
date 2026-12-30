@@ -1,4 +1,3 @@
-/* Shared by world.html (the window for Java) and index.html (the preview) */
 :root{color-scheme:light;--ink:#14213d;--line:#8db4e3;--hot:#ff8700}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}

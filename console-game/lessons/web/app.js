@@ -3,7 +3,7 @@
 // in run.js; world.js draws what comes back.
 {
 const LESSONS = ['Cube', 'Stone', 'Wall', 'Cat', 'Walk'];
-const SAVED = 'cubes.code.';
+const SAVED = 'cubes.draw.';
 const START = 'StartHere';
 const $ = id => document.getElementById(id);
 
@@ -15,7 +15,7 @@ let editor, mark = null;
 let state = 'loading';   // loading, ready, compiling, running
 let wantRun = false;
 let runner = null, lastSign = 0, job = 0;
-let paused = false, latest = null;
+let paused = false, latest = null, shown = null;
 
 // ---- Saving ---------------------------------------------------------------
 
@@ -35,7 +35,7 @@ function setState(next) {
   state = next;
   document.body.dataset.state = next;
   const busy = state === 'compiling' || state === 'running';
-  $('run').textContent = wantRun && state === 'loading' ? 'Getting ready...' : state === 'compiling' ? 'Building...' : state === 'running' ? 'Run again' : 'Run';
+  $('run').textContent = wantRun && state === 'loading' ? 'Getting ready...' : state === 'compiling' ? 'Building...' : 'Run';
   $('stop').disabled = !busy;
 }
 
@@ -79,7 +79,6 @@ function explain(message) {
     if (count(m[3]) !== count(m[4])) return `${m[2]}.${m[1]} needs ${count(m[3])} things in its ( ), but it got ${count(m[4])}.`;
     return `Something in the ( ) of ${m[2]}.${m[1]} is the wrong kind.`;
   }
-  if (/no suitable method found for show/.test(message)) return 'World.show takes nothing, or one whole number.';
   if ((m = message.match(/variable (\w+) is already defined/))) return `There is already a "${m[1]}". To change it, leave out the word int.`;
   if ((m = message.match(/variable (\w+) might not have been initialized/))) return `"${m[1]}" has no number in it yet. Give it one first.`;
   if (/should be declared in a file named/.test(message)) return `Keep the name ${lesson} after "public class".`;
@@ -127,9 +126,10 @@ function run() {
   clearProblem();
   print(null);
   const code = docs[lesson].getValue();
-  const main = code.match(/\bstatic\s+void\s+main\s*\(([^)]*)\)/);
-  if (!main) {
-    complain('A program starts at main, and this one has no "public static void main(String[] args)".');
+  if (!/\bstatic\s+void\s+draw\s*\(\s*\)/.test(code)) {
+    complain(/\bdraw\s*\(\s*\)\s*\{/.test(code)
+      ? 'The first line of draw should be: static void draw() {'
+      : 'The world asks draw() what to look like, and there is no "static void draw() { }" here.');
     return;
   }
   // Take along only the lessons this one uses, so a mistake in another tab
@@ -146,9 +146,18 @@ function run() {
 public class ${START} {
     @JSBody(params = {"problem", "trace"}, script = "self.programEnded(problem, trace);")
     static native void ended(String problem, String trace);
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        while (ask()) {
+            World.rest();
+        }
+    }
+    // Kept apart from the resting: TeaVM loses the crash if one method does both.
+    static boolean ask() {
         try {
-            ${lesson}.main(${main[1].trim() ? 'args' : ''});
+            World.startPicture();
+            ${lesson}.draw();
+            World.endPicture();
+            return true;
         } catch (Throwable problem) {
             String trace = "";
             for (StackTraceElement at : problem.getStackTrace()) {
@@ -156,9 +165,8 @@ public class ${START} {
             }
             String words = problem.getMessage();
             ended(problem.getClass().getSimpleName() + "|" + (words == null ? "" : words), trace);
-            return;
+            return false;
         }
-        ended(World.forgotToShow() ? "forgot" : "", "");
     }
 }`;
   setState('compiling');
@@ -169,10 +177,10 @@ function stop() {
   job++;
   runner?.terminate();
   runner = null;
-  latest = null;
+  latest = shown = null;
   paused = false;
   $('pause').textContent = 'Pause';
-  $('pause').hidden = $('next').hidden = true;
+  $('flip').hidden = true;
   if (state !== 'loading') setState('ready');
 }
 
@@ -196,7 +204,7 @@ function compiled({ id, program, problems }) {
   const mine = runner;
   runner.onmessage = e => { if (runner === mine) heard(e.data); };
   runner.onerror = () => { if (runner === mine) { stop(); complain('The program could not start.'); } };
-  runner.postMessage({ program });
+  runner.postMessage({ program, speed: Number($('speed').value) });
   lastSign = performance.now();
   setState('running');
   $('stage').focus({ preventScroll: true });
@@ -210,11 +218,7 @@ function heard(news) {
   if (news.type === 'ended') {
     draw();
     stop();
-    if (news.problem === 'forgot') {
-      complain('You drew something, but never said World.show(), so there is nothing to see.');
-    } else if (news.problem) {
-      crashed(news.problem, news.trace);
-    }
+    if (news.problem) crashed(news.problem, news.trace);
   }
 }
 
@@ -236,18 +240,29 @@ function crashed(problem, trace) {
 
 function draw() {
   if (latest === null) return;
-  const { words, wait, number } = World.picture(latest);
+  const text = latest.slice(latest.indexOf('\n'));
+  $('count').textContent = latest.slice(0, latest.indexOf('\n'));
   latest = null;
-  say(words);
-  $('count').textContent = 'picture ' + number;
-  $('flip').hidden = false;
-  $('pause').hidden = $('next').hidden = wait === null || state !== 'running';
+  if (text === shown) return;
+  // Only a world that moves needs Pause, Next and a speed.
+  if (shown !== null) $('flip').hidden = false;
+  shown = text;
+  const { words, empty } = World.picture(text);
+  say(empty ? 'Nothing here yet. Put a World.box in draw().' : words);
 }
 
+let said = [];
 function print(lines) {
   const box = $('printed');
-  if (!lines) box.textContent = '';
-  else box.textContent = (box.textContent + lines.join('\n') + '\n').split('\n').slice(-201).join('\n');
+  if (!lines) said = [];
+  // draw() is asked again and again, so the same words are counted, not repeated.
+  for (const text of lines ?? []) {
+    const last = said.at(-1);
+    if (last?.text === text) last.times++;
+    else said.push({ text, times: 1 });
+  }
+  said = said.slice(-200);
+  box.textContent = said.map(s => s.text + (s.times > 1 ? '   (' + s.times + ' times)' : '')).join('\n');
   box.hidden = !box.textContent;
   box.scrollTop = box.scrollHeight;
 }
@@ -267,6 +282,7 @@ $('next').addEventListener('click', () => {
   if (!paused) setPaused(true);
   else runner?.postMessage({ step: true });
 });
+$('speed').addEventListener('input', () => runner?.postMessage({ speed: Number($('speed').value) }));
 $('help').addEventListener('click', () => $('commands').showModal());
 $('reset').addEventListener('click', () => $('sure').showModal());
 $('sure').addEventListener('close', () => {
@@ -284,13 +300,84 @@ addEventListener('keydown', e => {
     run();
     return;
   }
-  if (!runner || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.CodeMirror, button, dialog')) return;
+  if (!runner || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.CodeMirror, button, input, dialog')) return;
   const key = arrows[e.key] ?? e.key.toLowerCase();
   if (/^[a-z0-9]$/.test(key)) {
-    runner.postMessage({ key: key.charCodeAt(0) });
+    if (!e.repeat) runner.postMessage({ down: key.charCodeAt(0) });
     e.preventDefault();
   }
 });
+addEventListener('keyup', e => {
+  const key = arrows[e.key] ?? e.key.toLowerCase();
+  if (key.length === 1) runner?.postMessage({ up: key.charCodeAt(0) });
+});
+addEventListener('blur', () => runner?.postMessage({ up: 'all' }));
+
+// ---- Help while typing ----------------------------------------------------
+
+const WORDS = {
+  color: ['red', 'green', 'blue'],
+  box: ['right', 'up', 'towards you', 'wide', 'tall', 'deep'],
+  say: ['"your words"'],
+  key: [],
+};
+
+// Every word a name knows: the World's four, or the ones the student has made.
+function wordsOf(name) {
+  if (name === 'World') return WORDS;
+  if (!docs[name]) return {};
+  const words = {};
+  for (const [, word, inside] of docs[name].getValue().matchAll(/\bstatic\s+\w+\s+(\w+)\s*\(([^)]*)\)/g)) {
+    words[word] = inside.split(',').map(part => part.trim().split(/\s+/).pop()).filter(Boolean);
+  }
+  return words;
+}
+
+// Type "World." and see everything it can do.
+function suggest(cm) {
+  const at = cm.getCursor();
+  const typed = cm.getLine(at.line).slice(0, at.ch).match(/\b([A-Z]\w*)\.(\w*)$/);
+  if (!typed) return null;
+  const words = wordsOf(typed[1]);
+  const list = Object.keys(words).filter(w => w.startsWith(typed[2])).map(word => ({
+    displayText: word + '(' + words[word].join(', ') + ')',
+    hint(cm, data) {
+      const rest = cm.getLine(at.line).slice(cm.getCursor().ch);
+      const end = word === 'key' || rest.trim() ? '()' : '();';
+      cm.replaceRange(rest.startsWith('(') ? word : word + end, data.from, cm.getCursor());
+      if (!rest.startsWith('(') && words[word].length) cm.setCursor({ line: at.line, ch: data.from.ch + word.length + 1 });
+    },
+  }));
+  return { list, from: { line: at.line, ch: at.ch - typed[2].length }, to: at };
+}
+
+// Inside the ( ), name every number and mark the one being typed.
+function nameNumbers() {
+  const at = editor.getCursor();
+  const before = editor.getLine(at.line).slice(0, at.ch);
+  const open = [];
+  for (let i = 0; i < before.length; i++) {
+    if (before[i] === '(') open.push({ call: before.slice(0, i), commas: 0 });
+    if (before[i] === ')') open.pop();
+    if (before[i] === ',' && open.length) open.at(-1).commas++;
+    if (before.startsWith('//', i)) { open.length = 0; break; }
+  }
+  const strip = $('numbers');
+  strip.textContent = '';
+  for (const { call, commas } of open.reverse()) {
+    const [, name, word] = call.match(/\b([A-Z]\w*)\.(\w+)$/) ?? [];
+    const parts = name && wordsOf(name)[word];
+    if (!parts?.length) continue;
+    parts.forEach((part, i) => {
+      const chip = document.createElement(i === commas ? 'b' : 'span');
+      chip.textContent = part;
+      strip.append(chip);
+    });
+    strip.querySelector('b')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    return;
+  }
+  strip.textContent = 'Click a number and I will tell you what it does.';
+}
 
 setInterval(() => {
   $('busy').hidden = !(state === 'running' && performance.now() - lastSign > 2500);
@@ -334,6 +421,11 @@ async function start() {
     $('reset').disabled = editor.getValue() === original[lesson];
     clearProblem();
   });
+  editor.on('inputRead', (cm, change) => {
+    if (/^[.\w]$/.test(change.text[0])) cm.showHint({ hint: suggest, completeSingle: false });
+  });
+  editor.on('cursorActivity', nameNumbers);
+  nameNumbers();
   open(LESSONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : lesson);
   addEventListener('hashchange', () => { if (LESSONS.includes(location.hash.slice(1))) choose(location.hash.slice(1)); });
   say('Press Run to see what this does.');

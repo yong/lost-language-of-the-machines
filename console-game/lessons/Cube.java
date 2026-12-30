@@ -1,30 +1,22 @@
 // 1. A CUBE
 //
-// One line, one small cube. The numbers say where it
-// goes:
-//   x is how far right
-//   y is how high
-//   z is how far towards you
+// The world keeps asking: what do you look like right now?
+// Your answer goes in draw().
 public class Cube {
-    public static void main(String[] args) {
-        // A color is three numbers from 0 to 255: red,
-        // green and blue.
-        int gray = World.rgb(140, 145, 155);
+    static void draw() {
+        // Pick up a color, like a crayon. It is made of red,
+        // green and blue, and each goes from 0 to 255.
+        World.color(140, 145, 155);
 
-        World.cube(0, 0, 0, gray);
-
-        // A box is lots of small cubes at once. First
-        // where it is, then how big it is: 8 wide, 8
-        // high, 8 deep.
-        World.box(8, 0, 0, 8, 8, 8, gray);
+        // Put down a box. First where it goes, then how big.
+        World.box(0, 0, 0,  8, 8, 8);
 
         World.say("Is that a stone?");
-        World.show();
     }
 }
 
-// Hmm. It is a big gray cube. It does not look like a
-// stone at all. Stone.java fixes that.
+// Hmm. It is a gray cube. It does not look like a stone at
+// all. Go to Stone to fix that.
 //
 // TRY THIS: make it red. Make it tall and thin. Put a hat
 // on it.

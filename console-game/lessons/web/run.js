@@ -3,7 +3,8 @@
 import { load } from './compiler/compiler.wasm-runtime.js';
 
 const PICTURE_GAP = 12, PRINT_GAP = 80, MOST_LINES = 200;
-let key = 32, paused = false, steps = 0;
+const NONE = 32;
+let held = NONE, heldAt = 0, tapped = NONE, paused = false, steps = 0, speed = 10;
 let picture = null, pictureAt = -1e9;
 let printed = [], line = '', printedAt = -1e9;
 
@@ -25,10 +26,13 @@ self.gotPicture = text => {
   else setTimeout(flush, PICTURE_GAP);
 };
 self.takeKey = () => {
-  const now = key;
-  key = 32;
+  // A tap counts once, even if it lands between or across two pictures. A key
+  // held a little longer keeps counting.
+  const now = tapped !== NONE ? tapped : performance.now() - heldAt > 220 ? held : NONE;
+  tapped = NONE;
   return now;
 };
+self.gap = () => Math.round(1000 / speed);
 self.mustWait = () => {
   if (!paused) return false;
   if (steps === 0) return true;
@@ -58,7 +62,12 @@ setInterval(() => {
 }, 200);
 
 onmessage = async ({ data }) => {
-  if (data.key) key = data.key;
+  if (data.down) {
+    held = tapped = data.down;
+    heldAt = performance.now();
+  }
+  if (data.up && (data.up === held || data.up === 'all')) held = NONE;
+  if (data.speed) speed = data.speed;
   if (data.paused !== undefined) paused = data.paused;
   if (data.step) steps++;
   if (!data.program) return;

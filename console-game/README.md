@@ -17,27 +17,33 @@ There, press Enter after each key. Every Enter plays one frame.
 
 ## Never programmed before? Start here
 
-The `lessons` folder builds up to a game from one gray cube. Read each file, run
-it, then change it.
+The `lessons` folder builds up to a game from one gray cube. It is a web page:
+write Java, press **Run**, and see the world beside your code. There is nothing
+to install.
 
+The world keeps asking one question: *what do you look like right now?* You
+answer in `draw()`.
+
+```java
+public class Cube {
+    static void draw() {
+        World.color(140, 145, 155);
+        World.box(0, 0, 0,  8, 8, 8);
+    }
+}
 ```
-cd lessons
-./run.sh Cube
-```
 
-The same lessons also run in a web page, with nothing to install: write Java,
-press **Run**, and see the world beside your code.
-
-| Run | What happens | What you learn |
+| Lesson | What happens | What you learn |
 | --- | --- | --- |
 | `Cube` | A gray cube. Is that a stone? | Lines run in order, colors are numbers |
 | `Stone` | Now it is | Teaching the computer a new word (a method) |
 | `Wall` | Lots of stones, not much typing | Loops |
 | `Cat` | One cat, four shapes | Methods that use other methods |
-| `Walk` | She walks! | Variables, `while`, `if` |
+| `Walk` | She walks! | Variables and `if` |
 
-`World.java` is the boring box: use it like `System.out.println`, and skip
-reading it. On Windows, type `javac -d out *.java` and then `java -cp out Cube`.
+To run the page yourself: `cd lessons`, then
+`./page.sh && python3 -m http.server -d out/page 8000`, and open
+http://localhost:8000.
 
 ## Now in 3D
 

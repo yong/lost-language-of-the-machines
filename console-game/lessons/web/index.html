@@ -6,17 +6,26 @@
 <title>Build it from cubes</title>
 <meta name="claude:search" content="Learn Java by building a 3D world. Write real Java in the page, press Run, and see it drawn with small cubes on squared paper: a cube, a stone, a wall, a cat in four shapes and a walking cat. Nothing to install. Mistakes are explained in plain words. A beginner coding lesson and Java playground with an editor beside a 3D view.">
 <link rel="stylesheet" href="editor/codemirror.css">
+<link rel="stylesheet" href="editor/show-hint.css">
 <link rel="stylesheet" href="world.css">
 <style>
-body{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"steps steps" "tools stage" "editor stage" "notes stage"}
+body{display:grid;grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"steps steps" "tools stage" "numbers stage" "editor stage" "notes stage"}
 #steps{grid-area:steps;display:flex;gap:6px;padding:10px 12px;overflow-x:auto;background:var(--ink)}
 #steps button{flex:none;border:0;background:#2b3f6b;color:#fff}
 #steps button[aria-pressed=true]{background:var(--hot);color:#000}
 #tools{grid-area:tools;display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:2px solid var(--line)}
 #run{background:#157a35;border-color:#157a35;color:#fff;padding:0 22px}
 #run:active{background:#0f5c28}
+#tools button{white-space:nowrap}
 #help{margin-left:auto}
 button:disabled{opacity:.4;cursor:default}
+#numbers{grid-area:numbers;display:flex;align-items:center;gap:5px;height:40px;padding:0 12px;overflow-x:auto;white-space:nowrap;background:#eef4fc;border-bottom:1px solid #d3e2f5;font-size:15px}
+#numbers span,#numbers b{flex:none;padding:2px 9px;border-radius:9px}
+#numbers b{background:var(--hot);color:#000}
+.CodeMirror-hints{border:2px solid var(--ink);border-radius:10px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:4px;max-width:calc(100vw - 16px)}
+.CodeMirror-hint{padding:7px 10px;border-radius:7px;color:var(--ink)}
+li.CodeMirror-hint-active{background:var(--ink);color:#fff}
+#flip input{width:90px;height:44px;margin:0;accent-color:var(--hot)}
 #editor{grid-area:editor;background:#fff;overflow:hidden}
 #stage{grid-area:stage;border-left:2px solid var(--line)}
 #stage:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
@@ -43,7 +52,7 @@ dialog dt{font:700 15px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#b34700;
 dialog dd{margin:0 0 10px}
 dialog form{display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:760px){
-body{grid-template:auto minmax(0,42%) auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"steps" "stage" "tools" "editor" "notes"}
+body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"steps" "stage" "tools" "numbers" "editor" "notes"}
 #stage{border:0;border-bottom:2px solid var(--line)}
 #tools{gap:6px;padding:6px 8px}
 #tools button{padding:0 10px;font-size:15px}
@@ -60,12 +69,13 @@ body{grid-template:auto minmax(0,42%) auto minmax(0,1fr) auto/minmax(0,1fr);grid
   <button id="reset" disabled>Start over</button>
   <button id="help">Commands</button>
 </div>
+<div id="numbers"></div>
 <div id="editor"></div>
 <div id="stage" tabindex="0" aria-label="Your world">
   <canvas id="view" aria-label="What your program draws. Drag to look around."></canvas>
   <p id="say" aria-live="polite">Loading...</p>
   <p id="busy" hidden>Still working. If a loop never ends, press Stop.</p>
-  <div id="flip" hidden><button id="pause" hidden>Pause</button><button id="next" hidden>Next</button><span id="count"></span></div>
+  <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><input id="speed" type="range" min="2" max="30" value="10" aria-label="Speed"><span id="count"></span></div>
   <p id="spot"></p>
 </div>
 <div id="notes">
@@ -73,14 +83,13 @@ body{grid-template:auto minmax(0,42%) auto minmax(0,1fr) auto/minmax(0,1fr);grid
   <pre id="printed" tabindex="0" aria-label="Printed words" hidden></pre>
 </div>
 <dialog id="commands">
-  <h2>The World's six commands</h2>
+  <h2>What the World can do</h2>
+  <p>The world asks <code>draw()</code> what it looks like, about ten times every second. In your answer you can use:</p>
   <dl>
-    <dt>World.cube(x, y, z, color)</dt><dd>One small cube. x goes right, y goes up, z comes towards you.</dd>
-    <dt>World.box(x, y, z, width, height, depth, color)</dt><dd>Lots of small cubes at once.</dd>
-    <dt>World.rgb(red, green, blue)</dt><dd>Mixes a color. Each number goes from 0 to 255.</dd>
-    <dt>World.say("Hello")</dt><dd>Words at the top of the picture.</dd>
-    <dt>World.key()</dt><dd>The last key pressed. The arrow keys are 'w', 'a', 's' and 'd'.</dd>
-    <dt>World.show() or World.show(90)</dt><dd>Shows the picture. With a number, it waits that many thousandths of a second, then starts a new, empty one.</dd>
+    <dt>World.color(red, green, blue)</dt><dd>Picks up a color, like a crayon. You keep it until you pick another. Each number goes from 0 to 255.</dd>
+    <dt>World.box(x, y, z,  width, height, depth)</dt><dd>Puts down a box. First where it goes: x is right, y is up, z is towards you. Then how big it is.</dd>
+    <dt>World.say("Hello")</dt><dd>Puts words at the top.</dd>
+    <dt>World.key()</dt><dd>Which key is held down. The arrow keys are 'w', 'a', 's' and 'd'.</dd>
   </dl>
   <form method="dialog"><button>Got it</button></form>
 </dialog>
@@ -95,6 +104,7 @@ body{grid-template:auto minmax(0,42%) auto minmax(0,1fr) auto/minmax(0,1fr);grid
 <script src="editor/clike.js"></script>
 <script src="editor/matchbrackets.js"></script>
 <script src="editor/closebrackets.js"></script>
+<script src="editor/show-hint.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
