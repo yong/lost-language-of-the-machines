@@ -6,6 +6,7 @@
 const World = (() => {
   THREE.ColorManagement.legacyMode = false;
 
+  let steering = false;              // the program reads keys: look from above, stay still
   let scene, camera, renderer, sun, canvas, skin, pointer;
   const N = 16;                       // the world is kept in chunks, 16 each way
   let chunks = new Map();             // "cx,cy,cz" -> { at, data, mesh }
@@ -254,7 +255,8 @@ const World = (() => {
 
   function moveCamera(seconds) {
     const s = seen ?? { x0: 0, x1: 8, y1: 8, z0: 0, z1: 8 };
-    const w = s.x1 - s.x0 + 8, d = s.z1 - s.z0 + 8, h = s.y1 + 2;
+    const room = steering ? 3 : 8;
+    const w = s.x1 - s.x0 + room, d = s.z1 - s.z0 + room, h = s.y1 + 2;
     const half = Math.tan(camera.fov * Math.PI / 360);
     const across = w * Math.cos(view.turn) + d * Math.abs(Math.sin(view.turn));
     const tall = h * Math.cos(view.tilt) + (d * Math.cos(view.turn) + w * Math.abs(Math.sin(view.turn))) * Math.sin(view.tilt);
@@ -269,6 +271,8 @@ const World = (() => {
       view.middle.y + Math.sin(view.tilt) * view.distance,
       view.middle.z + Math.cos(view.turn) * flat);
     camera.lookAt(view.middle);
+    scene.fog.near = view.distance * 1.7;
+    scene.fog.far = view.distance * 4 + 200;
     const reach = Math.max(w, d, h) * 0.8 + 8;
     if (sun.shadow.camera.right !== reach) {
       Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: reach * 6 });
@@ -291,7 +295,7 @@ const World = (() => {
       canvas.setPointerCapture(e.pointerId);
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 2) apart = spread();
-      onPoint(point(e));
+      if (!steering || e.pointerType === 'mouse') onPoint(point(e));
     });
     canvas.addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId);
@@ -299,7 +303,7 @@ const World = (() => {
         if (e.pointerType === 'mouse') onPoint(point(e));
         return;
       }
-      if (fingers.size === 1) {
+      if (fingers.size === 1 && !(steering && e.pointerType !== 'mouse')) {
         view.turn = Math.min(1.5, Math.max(-1.5, view.turn - (e.clientX - f.x) * 0.008));
         view.tilt = Math.min(1.5, Math.max(0.08, view.tilt + (e.clientY - f.y) * 0.008));
       }
@@ -410,6 +414,7 @@ const World = (() => {
         w = canvas.clientWidth;
         h = canvas.clientHeight;
         renderer.setSize(w, h, false);
+        view.fresh = true;
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       }
@@ -431,6 +436,7 @@ const World = (() => {
     }
     update(boxes);
 
+    if (!seen) view.fresh = true;
     const before = JSON.stringify(seen);
     for (const [x, y, z, w, h, d] of boxes) {
       seen ??= { x0: x, x1: x + w, y1: y + h, z0: z, z1: z + d };
@@ -443,10 +449,11 @@ const World = (() => {
   }
 
   // A new program: forget where the last one put things.
-  function restart() {
+  function restart(playing = false) {
+    steering = playing;
     seen = null;
     scene.remove(numbers);
-    Object.assign(view, { zoom: 1, turn: 0.7, tilt: 0.5, fresh: true });
+    Object.assign(view, { zoom: 1, turn: playing ? 0 : 0.7, tilt: playing ? 1 : 0.5, fresh: true });
     pointer.visible = false;
   }
 

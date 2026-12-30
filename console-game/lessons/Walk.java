@@ -1,41 +1,40 @@
 // 5. THE CAT WALKS
 //
-// The world asks draw() what it looks like about ten times
-// every second. If your answer changes a little each time,
-// things move. That is how every cartoon works!
+// The world asks draw() what it looks like about twenty
+// times every second. If your answer changes a little each
+// time, things move. That is how every cartoon works!
 public class Walk {
     // The world remembers this number between pictures.
-    static int x = 0;
+    static int far = 0;
 
     static void draw() {
         Wall.build();
 
-        if (x < 38) {
-            Walk.walk();
-            x = x + 1;  // next time, she is one further along
+        if (far < 40) {
+            Walk.cat(far, 12);
+            World.say("She has walked " + far);
+            far = far + 1;  // next time, she is one further
         } else {
-            Cat.sit(x, 12);
+            Cat.sit(far, 12);
             World.say("Phew. Time for a sit.");
         }
     }
 
-    static void walk() {
-        // Two pictures stepping, two pictures standing, and
-        // round again. x % 4 is what is left over after
-        // sharing x into fours.
-        if (x % 4 < 2) {
-            Cat.step(x, 12);
+    // A walking cat: a few pictures stepping, a few pictures
+    // standing, and round again. % 8 is what is left over
+    // after sharing into eights.
+    static void cat(int x, int z) {
+        if ((x + z) % 8 < 4) {
+            Cat.step(x, z);
         } else {
-            Cat.stand(x, 12);
+            Cat.stand(x, z);
         }
-
-        World.say("x is " + x);
     }
 }
 
 // She walks! But she goes where the program says, not where
-// YOU say. That is what comes next.
+// YOU say. Steer fixes that.
 //
-// TRY THIS: change x + 1 to x + 2. Then move the line
-// static int x = 0; inside draw(), without the word static.
-// Why is she stuck?
+// TRY THIS: change far + 1 to far + 2. Then move the line
+// static int far = 0; inside draw(), without the word
+// static. Why is she stuck?

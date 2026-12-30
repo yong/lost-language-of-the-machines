@@ -2,7 +2,7 @@
 // The page: tabs, editor, Run and Stop. Java is compiled in compile.js and run
 // in run.js; world.js draws what comes back.
 {
-const LESSONS = ['Cube', 'Stone', 'Wall', 'Cat', 'Walk'];
+const LESSONS = ['Cube', 'Stone', 'Wall', 'Cat', 'Walk', 'Steer', 'Milk', 'Dog', 'Maze', 'Animal', 'Game'];
 const SAVED = 'cubes.draw.';
 const START = 'StartHere';
 const $ = id => document.getElementById(id);
@@ -14,6 +14,7 @@ let lesson = LESSONS[0];
 let editor, mark = null;
 let state = 'loading';   // loading, ready, compiling, running
 let wantRun = false;
+let playing = false;     // does this program read the keys?
 let runner = null, lastSign = 0, job = 0;
 let paused = false, latest = null, shown = null;
 
@@ -85,6 +86,8 @@ function explain(message) {
   if (/not a statement/.test(message)) return 'Java cannot tell what this line should do.';
   if (/illegal start of/.test(message)) return 'Something is out of place here. Look at the line above too.';
   if ((m = message.match(/^'(.)' expected/))) return `There is a ${m[1]} missing here.`;
+  if (/missing return statement/.test(message)) return 'This word promised to give back an answer. Every way through it needs a return.';
+  if (/non-static .* cannot be referenced/.test(message)) return 'This belongs to one animal. Say which one, with a name and a dot in front.';
   if (/unreachable statement/.test(message)) return 'The program can never get to this line.';
   return 'Java does not understand this line.';
 }
@@ -138,10 +141,12 @@ function run() {
   const add = name => {
     files[name + '.java'] = docs[name].getValue();
     for (const other of LESSONS) {
-      if (!files[other + '.java'] && new RegExp('\\b' + other + '\\b').test(files[name + '.java'].replace(/\/\/.*/g, ''))) add(other);
+      if (!files[other + '.java'] && new RegExp('\\b' + other + '\\b').test(files[name + '.java']
+        .replace(/\/\/.*|"[^"\n]*"/g, ''))) add(other);
     }
   };
   add(lesson);
+  playing = Object.entries(files).some(([name, text]) => name !== 'World.java' && /World\s*\.\s*key\s*\(/.test(text));
   files[START + '.java'] = `import org.teavm.jso.JSBody;
 public class ${START} {
     @JSBody(params = {"problem", "trace"}, script = "self.programEnded(problem, trace);")
@@ -181,6 +186,7 @@ function stop() {
   paused = false;
   $('pause').textContent = 'Pause';
   $('flip').hidden = true;
+  document.body.classList.remove('play');
   if (state !== 'loading') setState('ready');
 }
 
@@ -198,7 +204,10 @@ function compiled({ id, program, problems }) {
     return;
   }
   World.picture('');
-  World.restart();
+  World.restart(playing);
+  $('spot').textContent = '';
+  document.body.classList.toggle('play', playing);
+  document.body.classList.remove('steered');
   say('');
   runner = new Worker(new URL('run.js', document.baseURI), { type: 'module' });
   const mine = runner;
@@ -225,6 +234,7 @@ function heard(news) {
 const CRASHES = {
   ArithmeticException: 'The computer cannot divide by zero.',
   ArrayIndexOutOfBoundsException: 'That spot is past the end of the list.',
+  StringIndexOutOfBoundsException: 'There is no letter at that spot.',
   NullPointerException: 'Something here is still empty (null).',
   StackOverflowError: 'A method keeps calling itself and never stops.',
 };
@@ -319,6 +329,7 @@ const WORDS = {
   color: ['red', 'green', 'blue'],
   box: ['right', 'up', 'towards you', 'wide', 'tall', 'deep'],
   say: ['"your words"'],
+  turn: ['right', 'towards you', "which way: 'w' 'a' 's' 'd'"],
   key: [],
 };
 
@@ -397,6 +408,7 @@ async function start() {
 
   try {
     World.start($('view'), at => { $('spot').innerHTML = at ? `<b>x ${at.x}</b> <b>y ${at.y}</b> <b>z ${at.z}</b>` : ''; });
+    makeStick($('stage'), $('view'), message => { document.body.classList.add('steered'); runner?.postMessage(message); });
     const step = () => { draw(); requestAnimationFrame(step); };
     step();
   } catch (problem) {

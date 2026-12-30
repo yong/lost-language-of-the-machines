@@ -7,6 +7,6 @@ cd "$(dirname "$0")"
 rm -rf out/page
 mkdir -p out/page
 cp *.java out/page/
-cp -r web/index.html web/app.js web/world.js web/world.css web/compile.js web/run.js web/editor web/compiler out/page/
+cp -r web/index.html web/app.js web/world.js web/world.css web/compile.js web/run.js web/stick.js web/editor web/compiler out/page/
 cp ../web/three.min.js out/page/
 echo "The page is in out/page"

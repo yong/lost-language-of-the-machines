@@ -51,8 +51,14 @@ dialog h2{margin:0 0 10px;font-size:22px}
 dialog dt{font:700 15px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#b34700;overflow-wrap:anywhere}
 dialog dd{margin:0 0 10px}
 dialog form{display:flex;gap:8px;justify-content:flex-end}
+#stick{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:#14213d40;border:3px solid #fffc;pointer-events:none}
+#stick i{position:absolute;inset:24px;border-radius:50%;background:#fff}
+#slide{display:none;position:absolute;inset:auto 12px 76px;margin:auto;width:fit-content;padding:8px 14px;background:var(--ink);color:#fff;border-radius:12px;font-weight:700;pointer-events:none}
+@media(pointer:coarse){.play:not(.steered) #slide{display:block}}
 @media(max-width:760px){
 body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"steps" "stage" "tools" "numbers" "editor" "notes"}
+body.play{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"stage" "tools" "notes"}
+.play #steps,.play #numbers,.play #editor{display:none}
 #stage{border:0;border-bottom:2px solid var(--line)}
 #tools{gap:6px;padding:6px 8px}
 #tools button{padding:0 10px;font-size:15px}
@@ -75,7 +81,9 @@ body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr)
   <canvas id="view" aria-label="What your program draws. Drag to look around."></canvas>
   <p id="say" aria-live="polite">Loading...</p>
   <p id="busy" hidden>Still working. If a loop never ends, press Stop.</p>
-  <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><input id="speed" type="range" min="2" max="30" value="10" aria-label="Speed"><span id="count"></span></div>
+  <div id="stick" hidden><i></i></div>
+  <p id="slide">Slide a finger to steer</p>
+  <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><input id="speed" type="range" min="2" max="60" value="20" aria-label="Speed"><span id="count"></span></div>
   <p id="spot"></p>
 </div>
 <div id="notes">
@@ -84,10 +92,11 @@ body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr)
 </div>
 <dialog id="commands">
   <h2>What the World can do</h2>
-  <p>The world asks <code>draw()</code> what it looks like, about ten times every second. In your answer you can use:</p>
+  <p>The world asks <code>draw()</code> what it looks like, about twenty times every second. In your answer you can use:</p>
   <dl>
     <dt>World.color(red, green, blue)</dt><dd>Picks up a color, like a crayon. You keep it until you pick another. Each number goes from 0 to 255.</dd>
     <dt>World.box(x, y, z,  width, height, depth)</dt><dd>Puts down a box. First where it goes: x is right, y is up, z is towards you. Then how big it is.</dd>
+    <dt>World.turn(x, z, way)</dt><dd>Turns the square there, and what you draw on it next, to face 'w', 'a', 's' or 'd'.</dd>
     <dt>World.say("Hello")</dt><dd>Puts words at the top.</dd>
     <dt>World.key()</dt><dd>Which key is held down. The arrow keys are 'w', 'a', 's' and 'd'.</dd>
   </dl>
@@ -105,6 +114,7 @@ body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr)
 <script src="editor/matchbrackets.js"></script>
 <script src="editor/closebrackets.js"></script>
 <script src="editor/show-hint.js"></script>
+<script src="stick.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

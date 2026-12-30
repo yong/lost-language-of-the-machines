@@ -12,7 +12,7 @@ knowledge. If a file needs more than that, the file is wrong.
 - **The engine is a black box as easy as `System.out.println`.** Building 3D
   from the ground is too much for a beginner, so a well designed API is a must.
 - **The student describes every picture; the world does the asking.** `draw()`
-  answers "what do you look like right now?", about ten times a second, always
+  answers "what do you look like right now?", about twenty times a second, always
   from an empty world. (React's idea, on a steady beat.) There is no `show`,
   `erase`, `main` or game loop to learn. Pause and Next still step through the
   pictures, because frame by frame is a lesson.
@@ -41,7 +41,8 @@ knowledge. If a file needs more than that, the file is wrong.
 
 ## The lesson engine (`lessons/World.java`)
 
-Four commands and no more without a good reason: `color`, `box`, `say`, `key`.
+Five commands and no more without a good reason: `color`, `box`, `turn`, `say`,
+`key`. (`turn` spins one square, so nobody has to draw a cat four times.)
 
 - **Everything reads "who, dot, does what"**: `World.box`, `Stone.build`,
   `Cat.step`. The prefix stays: it says who does it, and typing `World.` lists
@@ -62,15 +63,18 @@ Four commands and no more without a good reason: `color`, `box`, `say`, `key`.
 - Boring boxes (`World`, `Screen`, `Blocks`) are labelled so students skip them.
 - Learn from real games, never name them or copy their look in student files.
 
-## The path
+## The path (`lessons/*.java`, all built)
 
-1. cube, stone: lines run in order, colours are numbers
-2. their own `Stone.build`: methods
-3. a wall: loops
-4. a cat with shapes, then walking: variables, `if`
-5. *(next)* steering, then milk, a score and a dog: a full game
-6. a maze drawn with letters: arrays
-7. many dogs, then a sneaky one: classes, `extends`
+1. `Cube`, `Stone`: lines run in order, colors are numbers, methods
+2. `Wall`: loops
+3. `Cat`, `Walk`: shapes, variables, `if`
+4. `Steer`, `Milk`, `Dog`: keys, answers, `else if`: a first whole game
+5. `Maze`: letters, a loop in a loop
+6. `Animal`, `Game`: classes, `new`, `extends`: the whole game
+
+Each lesson uses the ones before it, and ends on what is still missing. Every
+animal, bottle and stone fits in one 8 by 8 square and is drawn facing right.
+The game must be winnable by a clumsy player: dogs move every second turn.
 
 The finished game (`Main`, `Game`, `Blocks`) is where this path ends up. It
 still uses the older `Blocks` engine, which does take words like `"stone"`.

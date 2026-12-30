@@ -40,6 +40,12 @@ public class Cube {
 | `Wall` | Lots of stones, not much typing | Loops |
 | `Cat` | One cat, four shapes | Methods that use other methods |
 | `Walk` | She walks! | Variables and `if` |
+| `Steer` | You decide where she goes | Keys, `&&` |
+| `Milk` | Something to want, and a score | Methods that answer back, random numbers |
+| `Dog` | Something to fear: a whole small game | `else if`, winning and losing |
+| `Maze` | A maze drawn with letters | Lists of words, a loop in a loop |
+| `Animal` | Three dogs from one cookie cutter | Classes and `new` |
+| `Game` | The whole game | `extends`: dogs that think differently |
 
 To run the page yourself: `cd lessons`, then
 `./page.sh && python3 -m http.server -d out/page 8000`, and open

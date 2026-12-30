@@ -4,7 +4,7 @@ import { load } from './compiler/compiler.wasm-runtime.js';
 
 const PICTURE_GAP = 12, PRINT_GAP = 80, MOST_LINES = 200;
 const NONE = 32;
-let held = NONE, heldAt = 0, tapped = NONE, paused = false, steps = 0, speed = 10;
+let held = NONE, heldAt = 0, tapped = NONE, paused = false, steps = 0, speed = 20;
 let picture = null, pictureAt = -1e9;
 let printed = [], line = '', printedAt = -1e9;
 

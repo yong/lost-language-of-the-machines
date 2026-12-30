@@ -4,6 +4,8 @@ import org.teavm.jso.JSBody;
 //
 //   World.color(red, green, blue)                pick up a color, 0 to 255
 //   World.box(x, y, z, width, height, depth)     put a box there
+//   World.turn(x, z, way)                        turn the square there to face
+//                                                'w', 'a', 's' or 'd'
 //   World.say("Hello")                           words at the top
 //   World.key()                                  the key held down, or ' '
 //
@@ -18,6 +20,9 @@ public class World {
     private static int boxes = 0;
     private static int color = GRAY;
     private static char key = ' ';
+    private static int turnX = 0;
+    private static int turnZ = 0;
+    private static char way = 'd';
     private static int pictureNumber = 0;
 
     @JSBody(params = "text", script = "self.gotPicture(text);")
@@ -62,7 +67,36 @@ public class World {
             throw new IllegalStateException("That is more than " + MOST_BOXES
                     + " boxes in one picture. Is there a loop that never ends?");
         }
+        // Everything is drawn facing right. Turning spins the 8 by 8 square that
+        // stands at turnX, turnZ, and all the boxes that belong to it.
+        int right = x - turnX;
+        int near = z - turnZ;
+        if (way == 'a') {
+            x = turnX + 8 - right - width;
+            z = turnZ + 8 - near - depth;
+        } else if (way == 's') {
+            x = turnX + 8 - near - depth;
+            z = turnZ + right;
+        } else if (way == 'w') {
+            x = turnX + near;
+            z = turnZ + 8 - right - width;
+        }
+        if (way == 's' || way == 'w') {
+            int swap = width;
+            width = depth;
+            depth = swap;
+        }
         lines.append("box " + x + " " + y + " " + z + " " + width + " " + height + " " + depth + " " + color + "\n");
+    }
+
+    // Lasts until the next turn, or the end of the picture.
+    public static void turn(int x, int z, char newWay) {
+        if ("wasd".indexOf(newWay) < 0) {
+            throw new IllegalArgumentException("World.turn knows 'w', 'a', 's' and 'd', but not '" + newWay + "'.");
+        }
+        turnX = x;
+        turnZ = z;
+        way = newWay;
     }
 
     // Like a speech bubble: the newest words win.
@@ -80,6 +114,7 @@ public class World {
         boxes = 0;
         said = "";
         color = GRAY;
+        way = 'd';
         key = (char) takeKey();
     }
 
