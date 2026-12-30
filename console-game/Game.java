@@ -44,7 +44,7 @@ public class Game {
         }
 
         if (maze.getFishLeft() == 0) {
-            message = "YOU WIN! Not one fish left.";
+            message = "YOU WIN! Not one fish left. Press R to play again.";
         } else if (catIsCaught()) {
             loseLife();
         }

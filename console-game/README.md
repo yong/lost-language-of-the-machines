@@ -41,6 +41,9 @@ Blocks you can use: `stone` `brick` `wood` `gold` `grass` `dirt` `sand` `leaves`
 
 **Try this:** build a house. Then change `"stone"` to `"leaves"` in `draw3D`.
 
+On a phone or tablet, slide your thumb anywhere to steer. Pause (or press space)
+to get the buttons that step through time.
+
 `Blocks` is a second boring box: use it, but you do not have to read it.
 
 ## On the web

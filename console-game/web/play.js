@@ -1,10 +1,11 @@
 // Keys, buttons and swipes, and the loop that plays the game in a web page.
 
-// Calls send('w') and so on, whichever way the player asked for it.
-function listenForKeys(surface, send) {
-  const arrows = { ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd' };
+// Calls send('w') and so on, for the keyboard and for any button with a data-key.
+function listenForKeys(send) {
+  const arrows = { ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd', ' ': 'p' };
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && e.target.tagName === 'BUTTON') return;   // that presses the button
     const key = arrows[e.key] ?? e.key.toLowerCase();
     if (key.length === 1 && 'wasdpr.,'.includes(key)) {
       send(key);
@@ -27,11 +28,14 @@ function listenForKeys(surface, send) {
     });
     // Enter or Space on a focused button arrives as a click with no pointer.
     button.addEventListener('click', e => { if (e.detail === 0) send(key); });
+    button.addEventListener('mousedown', e => e.preventDefault());   // leave the keyboard alone
     button.addEventListener('contextmenu', e => e.preventDefault());
   }
   for (const end of ['pointerup', 'pointercancel', 'blur']) addEventListener(end, letGo);
+}
 
-  // Swipe to steer. Keep the finger down to turn again.
+// Swipe to steer. Keep the finger down to turn again.
+function listenForSwipes(surface, send) {
   let from = null;
   surface.addEventListener('pointerdown', e => {
     from = { x: e.clientX, y: e.clientY };
@@ -48,8 +52,9 @@ function listenForKeys(surface, send) {
   for (const end of ['pointerup', 'pointercancel']) surface.addEventListener(end, () => { from = null; });
 }
 
-// The same loop as Main.java. draw(game, paused) is called after every frame.
-function startGame(surface, draw) {
+// The same loop as Main.java. draw(game, paused) is called after every frame,
+// and connect(send) is called once, to plug in the keys and buttons.
+function startGame(draw, connect) {
   let game, moves, steer, paused;
   let key = ' ';          // the last key since the previous frame
 
@@ -60,7 +65,6 @@ function startGame(surface, draw) {
   }
 
   function show() {
-    document.getElementById('pause').textContent = paused ? 'Play' : 'Pause';
     draw(game, paused);
   }
 
@@ -97,8 +101,8 @@ function startGame(surface, draw) {
     replay(saved?.moves ?? '');
     steer = saved?.steer ?? ' ';
     paused = saved?.paused ?? false;
+    connect(pressed => { key = pressed; });
     show();
-    listenForKeys(surface, pressed => { key = pressed; });
     setInterval(loop, 140);
   }
   const hot = window.claude?.hot;

@@ -170,7 +170,7 @@ class Game {
       if (!this.catIsCaught()) dog.move(cat);
     }
     if (maze.fishLeft === 0) {
-      this.message = "YOU WIN! Not one fish left.";
+      this.message = "YOU WIN! Not one fish left. Press R to play again.";
     } else if (this.catIsCaught()) {
       this.loseLife();
     }

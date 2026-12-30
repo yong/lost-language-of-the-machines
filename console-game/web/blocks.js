@@ -11,7 +11,7 @@
 const Blocks = (() => {
   THREE.ColorManagement.legacyMode = false;   // so paint and pixels match
   let lines = [];
-  let scene, camera, renderer, sun, sayBox;
+  let scene, camera, renderer, sun, tell;
   let near = true;
   const target = new THREE.Vector3(9, 0, 9);
   let centre = { x: 0, y: 0 }, size = 6, tall = 1;
@@ -281,6 +281,7 @@ const Blocks = (() => {
         a.skull.material[4] = faceSkin(colourOf(colour), face);
       }
       const jump = !a.to || Math.abs(a.to.x - x) + Math.abs(a.to.y - y) > 1.5;
+      if (jump) a.root.position.set(x, 0, y);
       a.from = jump ? { x, y } : { x: a.root.position.x, y: a.root.position.z };
       if (!jump && (a.to.x !== x || a.to.y !== y)) {
         a.heading = Math.atan2(x - a.to.x, y - a.to.y);
@@ -350,8 +351,9 @@ const Blocks = (() => {
 
   // ---- Setting up -----------------------------------------------------------
 
-  function start(canvas, wordsBox) {
-    sayBox = wordsBox;
+  // tell(words) is called with what the program says
+  function start(canvas, tellWords) {
+    tell = tellWords;
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.enabled = true;
@@ -437,8 +439,7 @@ const Blocks = (() => {
     buildBlocks(blocks, [...blocks, ...swimmers, ...list.map(animal => animal.slice(1, 3))]);
     setFish(swimmers);
     setAnimals(list, performance.now());
-    const said = words.join('\n');
-    if (sayBox.textContent !== said) sayBox.textContent = said;
+    tell(words.join('\n'));
   }
 
   return {

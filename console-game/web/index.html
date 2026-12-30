@@ -72,6 +72,7 @@ const cells = [];
 for (let i = 0; i < 19 * 19; i++) cells.push($('board').appendChild(document.createElement('i')));
 
 function draw(game, paused) {
+  $('pause').textContent = paused ? 'Play' : 'Pause';
   $('hearts').textContent = '<3 '.repeat(game.lives);
   $('score').textContent = 'score ' + game.score;
   $('left').textContent = game.maze.fishLeft + ' to go';
@@ -91,7 +92,10 @@ function draw(game, paused) {
   });
 }
 
-startGame($('board'), draw);
+startGame(draw, send => {
+  listenForKeys(send);
+  listenForSwipes($('board'), send);
+});
 }
 </script>
 </body>

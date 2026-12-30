@@ -26,7 +26,7 @@ import java.util.concurrent.Executors;
 public class Blocks {
     private static final int PORT = 8123;
     private static final List<String> FILES =
-            List.of("java.html", "blocks.css", "three.min.js", "blocks.js", "play.js");
+            List.of("java.html", "blocks.css", "three.min.js", "blocks.js", "play.js", "controls.js");
 
     private static final Object lock = new Object();
     private static StringBuilder lines = new StringBuilder();
@@ -35,6 +35,7 @@ public class Blocks {
     private static int watchers = 0;
     private static char lastKey = ' ';
     private static boolean open = false;
+    private static boolean usesKeys = false;
 
     public static void put(int x, int y, String what) {
         put(x, y, 0, what);
@@ -58,6 +59,9 @@ public class Blocks {
 
     public static void show() {
         openWindow();
+        if (usesKeys) {
+            add("keys");   // tells the page to show its controls
+        }
         synchronized (lock) {
             frame = lines.toString();
             lines = new StringBuilder();
@@ -69,6 +73,7 @@ public class Blocks {
     // The last key pressed: w a s d (or an arrow), p r . , or a space for none.
     public static char readKey() {
         openWindow();
+        usesKeys = true;
         synchronized (lock) {
             char key = lastKey;
             lastKey = ' ';
