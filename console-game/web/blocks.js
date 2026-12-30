@@ -1,4 +1,4 @@
-// THE BLOCK ENGINE. It knows nothing about cats eating fish. It is told what is
+// THE BLOCK ENGINE. It knows nothing about cats drinking milk. It is told what is
 // in the world, one line per thing, and draws it in 3D.
 //
 //   Blocks.put(x, y, "stone")          a block standing on the ground
@@ -96,7 +96,7 @@ const Blocks = (() => {
     return skins[name];
   }
 
-  // ---- Blocks and fish ------------------------------------------------------
+  // ---- Blocks and milk ------------------------------------------------------
 
   const cube = new THREE.BoxGeometry(1, 1, 1);
   const matrix = new THREE.Matrix4();
@@ -154,18 +154,26 @@ const Blocks = (() => {
     scene.add(blockGroup);
   }
 
-  const MOST_FISH = 1000;
-  const fishParts = [[0.42, 0.26, 0.2, 0.04], [0.12, 0.34, 0.1, -0.24], [0.05, 0.06, 0.24, 0.16]];
-  let fishMeshes = [];
-  let fish = [];
+  const MOST_MILK = 1000;
+  // A milk bottle, bottom to top: [width, height, how high its middle is, colour]
+  const bottleParts = [
+    [0.44, 0.16, 0.08, 0xffffff],
+    [0.46, 0.22, 0.27, 0x2f7de0],   // the label
+    [0.44, 0.14, 0.45, 0xffffff],
+    [0.33, 0.09, 0.56, 0xffffff],   // the shoulders
+    [0.20, 0.20, 0.70, 0xffffff],   // the neck
+    [0.26, 0.10, 0.85, 0xe5383b],   // the lid
+  ];
+  let bottleMeshes = [];
+  let bottles = [];
   let bits = [];
 
-  function setFish(list) {
-    // One fish gone means it was eaten: throw a few bits in the air.
-    const now = new Set(list.map(f => f.join()));
-    const gone = fish.filter(f => !now.has(f.join()));
-    if (gone.length === 1 && list.length === fish.length - 1) splash(gone[0]);
-    fish = list.slice(0, MOST_FISH);
+  function setMilk(list) {
+    // One bottle gone means it was drunk: splash a few drops.
+    const now = new Set(list.map(b => b.join()));
+    const gone = bottles.filter(b => !now.has(b.join()));
+    if (gone.length === 1 && list.length === bottles.length - 1) splash(gone[0]);
+    bottles = list.slice(0, MOST_MILK);
   }
 
   function splash([x, y, height]) {
@@ -179,19 +187,25 @@ const Blocks = (() => {
       bits.push(bit);
     }
   }
-  const bitSkin = new THREE.MeshLambertMaterial({ color: 0x9ff5f0, emissive: 0x226666 });
+  const bitSkin = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555555 });
 
-  function moveFish(time) {
-    const spin = new THREE.Matrix4();
-    fishMeshes.forEach((mesh, part) => {
-      const [, , , offset] = fishParts[part];
-      fish.forEach(([x, y, height], i) => {
-        spin.makeRotationY(Math.sin(time * 1.5 + x + y) * 0.5);
-        spin.setPosition(x, height + 0.36 + Math.sin(time * 3 + x * 0.8 + y * 0.5) * 0.06, y);
-        matrix.makeTranslation(offset, part === 2 ? 0.05 : 0, 0);
-        mesh.setMatrixAt(i, spin.multiply(matrix));
+  // The camera looks down from high up, so a bottle standing straight would be
+  // all lid. Leaning it back shows its shape.
+  const lean = new THREE.Matrix4().makeRotationX(-0.85);
+  const sway = new THREE.Matrix4();
+
+  function moveMilk(time) {
+    bottleMeshes.forEach((mesh, part) => {
+      const middle = bottleParts[part][2];
+      bottles.forEach(([x, y, height], i) => {
+        // Rock and bob a little: "pick me up!"
+        const beat = time * 3 + x + y;
+        matrix.makeTranslation(x, height + 0.22 + Math.sin(beat) * 0.05, y + 0.3).multiply(lean);
+        matrix.multiply(sway.makeRotationZ(Math.sin(beat * 0.7) * 0.16));
+        matrix.multiply(sway.makeTranslation(0, middle, 0));
+        mesh.setMatrixAt(i, matrix);
       });
-      mesh.count = fish.length;
+      mesh.count = bottles.length;
       mesh.instanceMatrix.needsUpdate = true;
     });
   }
@@ -312,7 +326,10 @@ const Blocks = (() => {
 
       // The head leads the body, but always shows its face to the player.
       const bob = asleep ? Math.sin(now / 600) * 0.03 - 0.02 : walking ? Math.abs(Math.sin(now / 90)) * 0.05 : 0;
-      a.head.position.set(Math.sin(a.yaw) * 0.32, 0.78 + bob, Math.cos(a.yaw) * 0.32);
+      // Leaning towards the player would hide it behind the next wall, so it
+      // sits higher and further back then.
+      const front = Math.cos(a.yaw);
+      a.head.position.set(Math.sin(a.yaw) * 0.32, 0.86 + bob + Math.max(0, front) * 0.12, front * (front > 0 ? 0.02 : 0.32));
       a.head.rotation.set(-0.75, Math.sin(a.yaw) * 0.25, 0);
     }
   }
@@ -381,11 +398,11 @@ const Blocks = (() => {
     water.receiveShadow = true;
     scene.add(water);
 
-    const scales = [new THREE.MeshLambertMaterial({ color: 0x16b8c4 }), new THREE.MeshLambertMaterial({ color: 0x0c8fa8 }), dark];
-    fishMeshes = fishParts.map(([w, h, l], i) => {
-      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, l), scales[i], MOST_FISH);
+    bottleMeshes = bottleParts.map(([w, h, , colour]) => {
+      const paint = new THREE.MeshLambertMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.18 });
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, w), paint, MOST_MILK);
       mesh.count = 0;
-      mesh.castShadow = i === 0;
+      mesh.castShadow = true;
       mesh.frustumCulled = false;
       scene.add(mesh);
       return mesh;
@@ -404,7 +421,7 @@ const Blocks = (() => {
       const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
       last = now;
       water.material.map.offset.x = now / 9000 % 1;
-      moveFish(now / 1000);
+      moveMilk(now / 1000);
       moveAnimals(now, seconds);
       bits = bits.filter(bit => {
         const v = bit.userData;
@@ -423,21 +440,21 @@ const Blocks = (() => {
 
   // Reads one frame: a line of text for each thing in it.
   function frame(text) {
-    const blocks = [], swimmers = [], list = [], words = [];
+    const blocks = [], milk = [], list = [], words = [];
     for (const line of text.split('\n')) {
       const [command, a, b, c] = line.split(' ', 4);
       const rest = n => line.split(' ').slice(n).join(' ');
       if (command === 'put') {
         const thing = [Number(a), Number(b), Number(c), rest(4)];
-        (thing[3] === 'fish' ? swimmers : blocks).push(thing);
+        (thing[3] === 'milk' ? milk : blocks).push(thing);
       } else if (command === 'cat' || command === 'dog') {
         list.push([command, Number(a), Number(b), Number(c), rest(4)]);
       } else if (command === 'say') {
         words.push(rest(1));
       }
     }
-    buildBlocks(blocks, [...blocks, ...swimmers, ...list.map(animal => animal.slice(1, 3))]);
-    setFish(swimmers);
+    buildBlocks(blocks, [...blocks, ...milk, ...list.map(animal => animal.slice(1, 3))]);
+    setMilk(milk);
     setAnimals(list, performance.now());
     tell(words.join('\n'));
   }

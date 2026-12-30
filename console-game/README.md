@@ -1,6 +1,6 @@
 # CATVENTURE
 
-You are the cat. Eat every fish. Don't get caught by the dogs.
+You are the cat. Drink all the milk. Don't get caught by the dogs.
 
 Start it with `./play.sh` (you need Java 11 or newer).
 On Windows, type `javac -d out *.java` and then `java -cp out Main`.
@@ -37,7 +37,7 @@ That is nearly all of `HelloBlocks.java`. Run it with `./play3d.sh HelloBlocks`,
 then change it and run it again. The page wakes up by itself.
 
 Blocks you can use: `stone` `brick` `wood` `gold` `grass` `dirt` `sand` `leaves`
-`snow` `water`, and `fish`. Spell one wrong and you get a pink checkerboard.
+`snow` `water`, and `milk`. Spell one wrong and you get a pink checkerboard.
 
 **Try this:** build a house. Then change `"stone"` to `"leaves"` in `draw3D`.
 

@@ -19,7 +19,7 @@ import java.util.concurrent.Executors;
 //   Blocks.say("Hello!");               words at the top of the window
 //   Blocks.show();                      done! show it all
 //
-// Blocks: stone brick wood gold grass dirt sand leaves snow water, and "fish".
+// Blocks: stone brick wood gold grass dirt sand leaves snow water, and "milk" (a bottle).
 //
 // You do not need to read any further. It opens a page in your web browser and
 // sends it those lines as text. The page (web/blocks.js) does the drawing.

@@ -21,37 +21,37 @@ class Random {
 
 const PICTURE = [
   "###################",
-  "#........#........#",
-  "#.##.###.#.###.##.#",
-  "#.................#",
-  "#.##.#.#####.#.##.#",
-  "#....#...#...#....#",
-  "####.###.#.###.####",
-  "####.#.......#.####",
-  "#......#####......#",
-  "####.#.......#.####",
-  "####.#.#####.#.####",
-  "#........#........#",
-  "#.##.###.#.###.##.#",
-  "#..#...........#..#",
-  "##.#.#.#####.#.#.##",
-  "#....#...#...#....#",
-  "#.######.#.######.#",
-  "#.................#",
+  "#.      .#.      .#",
+  "# ##.### # ###.## #",
+  "#                 #",
+  "# ## # ##### # ## #",
+  "#.   #.  #  .#   .#",
+  "####.### # ###.####",
+  "#### #.     .# ####",
+  "#.     #####     .#",
+  "#### #   .   # ####",
+  "####.# ##### #.####",
+  "#.      .#.      .#",
+  "# ## ### # ### ## #",
+  "#  #           #  #",
+  "## #.# ##### #.# ##",
+  "#.   #.  #  .#   .#",
+  "# ###### # ###### #",
+  "#  .   .   .   .  #",
   "###################",
 ];
 
 class Maze {
   constructor() {
     this.squares = PICTURE.map(row => [...row]);
-    this.fishAtStart = this.squares.flat().filter(s => s === '.').length;
-    this.fishLeft = this.fishAtStart;
+    this.milkAtStart = this.squares.flat().filter(s => s === '.').length;
+    this.milkLeft = this.milkAtStart;
   }
   isWall(x, y) { return (this.squares[y]?.[x] ?? '#') === '#'; }
-  isFish(x, y) { return this.squares[y][x] === '.'; }
-  eatFish(x, y) {
+  isMilk(x, y) { return this.squares[y][x] === '.'; }
+  drinkMilk(x, y) {
     this.squares[y][x] = ' ';
-    this.fishLeft--;
+    this.milkLeft--;
   }
 }
 
@@ -143,7 +143,7 @@ class SillyDog extends Dog {
 // The console's colour numbers, and what they look like on a web page.
 const COLOURS = {
   19: '#0000af', 208: '#ff8700', 196: '#ff0000', 213: '#ff87ff', 220: '#ffd700',
-  46: '#00ff00', 80: '#5fd7d7', 37: '#00afaf',
+  46: '#00ff00', 231: '#ffffff',
 };
 
 class Game {
@@ -157,20 +157,20 @@ class Game {
     ];
     this.score = 0;
     this.lives = 3;
-    this.message = "Eat every fish! Steer with the arrow keys.";
+    this.message = "Drink all the milk! Steer with the arrow keys.";
   }
   playFrame(steer) {
     const { maze, cat, dogs } = this;
     cat.move(steer);
-    if (maze.isFish(cat.x, cat.y)) {
-      maze.eatFish(cat.x, cat.y);
+    if (maze.isMilk(cat.x, cat.y)) {
+      maze.drinkMilk(cat.x, cat.y);
       this.score += 10;
     }
     for (const dog of dogs) {
       if (!this.catIsCaught()) dog.move(cat);
     }
-    if (maze.fishLeft === 0) {
-      this.message = "YOU WIN! Not one fish left. Press R to play again.";
+    if (maze.milkLeft === 0) {
+      this.message = "YOU WIN! Not one drop left. Press R to play again.";
     } else if (this.catIsCaught()) {
       this.loseLife();
     }
@@ -186,7 +186,7 @@ class Game {
       this.dogs.forEach(dog => dog.goHome());
     }
   }
-  isOver() { return this.lives === 0 || this.maze.fishLeft === 0; }
+  isOver() { return this.lives === 0 || this.maze.milkLeft === 0; }
 
   // The same picture in 3D. Matches draw3D in Game.java, line for line.
   draw3D() {
@@ -197,10 +197,10 @@ class Game {
         } else {
           Blocks.put(x, y, -1, "sand");
         }
-        if (this.maze.isFish(x, y)) Blocks.put(x, y, "fish");
+        if (this.maze.isMilk(x, y)) Blocks.put(x, y, "milk");
       }
     }
-    if (this.maze.fishLeft === 0) {
+    if (this.maze.milkLeft === 0) {
       Blocks.cat(this.cat.x, this.cat.y, 46, "^o^");
     } else {
       Blocks.cat(this.cat.x, this.cat.y, 208, this.cat.getFace());
@@ -208,7 +208,7 @@ class Game {
     for (const dog of this.dogs) {
       Blocks.dog(dog.x, dog.y, dog.colour, dog.isAsleep() ? "zzz" : dog.getFace());
     }
-    Blocks.say("<3 ".repeat(this.lives) + "  score " + this.score + "   " + this.maze.fishLeft + " fish to go");
+    Blocks.say("<3 ".repeat(this.lives) + "  score " + this.score + "   " + this.maze.milkLeft + " milk to go");
     Blocks.say(this.message);
   }
 
@@ -221,11 +221,11 @@ class Game {
       }
     }
     if (this.cat.x === x && this.cat.y === y) {
-      if (this.maze.fishLeft === 0) return { text: "^o^", colour: 46, block: true };
+      if (this.maze.milkLeft === 0) return { text: "^o^", colour: 46, block: true };
       return { text: this.cat.getFace(), colour: 208, block: true };
     }
     if (this.maze.isWall(x, y)) return { text: "   ", colour: 19, block: true };
-    if (this.maze.isFish(x, y)) return { text: "><>", colour: (x + y) % 2 === 0 ? 80 : 37, block: false };
+    if (this.maze.isMilk(x, y)) return { text: "[~]", colour: 231, block: false };
     return { text: "   ", colour: null, block: false };
   }
 }

@@ -7,8 +7,7 @@ public class Game {
     private int pink = 213;
     private int yellow = 220;
     private int green = 46;
-    private int aqua = 80;
-    private int teal = 37;
+    private int white = 231;
     private int grey = 238;
 
     // The two numbers after maze are x and y: where the animal starts.
@@ -25,14 +24,14 @@ public class Game {
 
     private int score = 0;
     private int lives = 3;
-    private String message = "Eat every fish! Steer with the arrow keys.";
+    private String message = "Drink all the milk! Steer with the arrow keys.";
 
     // One frame: everybody takes one turn.
     public void playFrame(char steer) {
         cat.move(steer);
 
-        if (maze.isFish(cat.getX(), cat.getY())) {
-            maze.eatFish(cat.getX(), cat.getY());
+        if (maze.isMilk(cat.getX(), cat.getY())) {
+            maze.drinkMilk(cat.getX(), cat.getY());
             score = score + 10;
         }
 
@@ -43,8 +42,8 @@ public class Game {
             }
         }
 
-        if (maze.getFishLeft() == 0) {
-            message = "YOU WIN! Not one fish left. Press R to play again.";
+        if (maze.getMilkLeft() == 0) {
+            message = "YOU WIN! Not one drop left. Press R to play again.";
         } else if (catIsCaught()) {
             loseLife();
         }
@@ -73,13 +72,13 @@ public class Game {
     }
 
     public boolean isOver() {
-        return lives == 0 || maze.getFishLeft() == 0;
+        return lives == 0 || maze.getMilkLeft() == 0;
     }
 
     // Builds the whole screen as text, one square at a time.
     // "\n" means "start a new line".
     public String draw() {
-        String text = drawTop() + drawFishBar();
+        String text = drawTop() + drawMilkBar();
         for (int y = 0; y < maze.getHeight(); y++) {
             for (int x = 0; x < maze.getWidth(); x++) {
                 text = text + drawSquare(x, y);
@@ -100,12 +99,12 @@ public class Game {
                 } else {
                     Blocks.put(x, y, -1, "sand");   // -1 is the ground
                 }
-                if (maze.isFish(x, y)) {
-                    Blocks.put(x, y, "fish");
+                if (maze.isMilk(x, y)) {
+                    Blocks.put(x, y, "milk");
                 }
             }
         }
-        if (maze.getFishLeft() == 0) {
+        if (maze.getMilkLeft() == 0) {
             Blocks.cat(cat.getX(), cat.getY(), green, "^o^");
         } else {
             Blocks.cat(cat.getX(), cat.getY(), orange, cat.getFace());
@@ -121,7 +120,7 @@ public class Game {
         for (int i = 0; i < lives; i++) {
             hearts = hearts + "<3 ";
         }
-        Blocks.say(hearts + "  score " + score + "   " + maze.getFishLeft() + " fish to go");
+        Blocks.say(hearts + "  score " + score + "   " + maze.getMilkLeft() + " milk to go");
         Blocks.say(message);
     }
 
@@ -135,25 +134,25 @@ public class Game {
     }
 
     // This bar is the goal: fill it up to win.
-    private String drawFishBar() {
+    private String drawMilkBar() {
         int barLength = 40;
-        int full = barLength * maze.getFishEaten() / maze.getFishAtStart();
-        String text = Screen.ink(aqua, "><> ");
+        int full = barLength * maze.getMilkDrunk() / maze.getMilkAtStart();
+        String text = Screen.ink(white, "[~] ");
         for (int i = 0; i < barLength; i++) {
             if (i < full) {
-                text = text + Screen.block(aqua, " ");
+                text = text + Screen.block(white, " ");
             } else {
                 text = text + Screen.block(grey, " ");
             }
         }
-        return text + " " + maze.getFishLeft() + " to go\n";
+        return text + " " + maze.getMilkLeft() + " to go\n";
     }
 
     private String drawMessage() {
         if (lives == 0) {
             return Screen.block(red, "  " + message + "  ");
         }
-        if (maze.getFishLeft() == 0) {
+        if (maze.getMilkLeft() == 0) {
             return Screen.block(green, "  " + message + "  ");
         }
         return Screen.ink(yellow, message);
@@ -170,7 +169,7 @@ public class Game {
             }
         }
         if (cat.getX() == x && cat.getY() == y) {
-            if (maze.getFishLeft() == 0) {
+            if (maze.getMilkLeft() == 0) {
                 return Screen.block(green, "^o^");
             }
             return Screen.block(orange, cat.getFace());
@@ -178,12 +177,8 @@ public class Game {
         if (maze.isWall(x, y)) {
             return Screen.block(blue, "   ");
         }
-        if (maze.isFish(x, y)) {
-            // Every second fish is darker, so you can tell them apart.
-            if ((x + y) % 2 == 0) {
-                return Screen.ink(aqua, "><>");
-            }
-            return Screen.ink(teal, "><>");
+        if (maze.isMilk(x, y)) {
+            return Screen.ink(white, "[~]");
         }
         return "   ";
     }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catventure console game</title>
-<meta name="claude:search" content="A maze chase game played as a cat made of keyboard characters. Steer with arrows, buttons or swipes, eat every fish and dodge three dogs. Pause, play one frame at a time, or rewind. Looks like a retro text console: black screen, blue walls, bright faces. Also called an arcade maze or dot-eating game.">
+<meta name="claude:search" content="A maze chase game played as a cat made of keyboard characters. Steer with arrows, buttons or swipes, drink all the milk and dodge three dogs. Pause, play one frame at a time, or rewind. Looks like a retro text console: black screen, blue walls, bright faces. Also called an arcade maze or dot-eating game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
 <style>
 :root{color-scheme:dark}
@@ -17,9 +17,9 @@ main{--w:max(280px,min(100vw - 20px,100dvh - 272px,760px));width:var(--w);margin
 header,#bar{display:flex;align-items:center;gap:10px;padding:0 10px 6px;white-space:nowrap}
 h1{margin:0;font-size:24px;font-weight:400;color:#ff8700}
 #hearts{color:#ff5f5f;flex:1}
-#fish{color:#5fd7d7}
+#milk{color:#fff}
 #track{flex:1;height:14px;background:#444}
-#full{height:100%;width:0;background:#5fd7d7}
+#full{height:100%;width:0;background:#fff}
 #board{container-type:inline-size;display:grid;grid-template-columns:repeat(19,1fr);aspect-ratio:1;touch-action:none}
 #board i{font:normal 4.3cqw/5.26cqw VT323,ui-monospace,Menlo,monospace;text-align:center;white-space:pre;overflow:hidden}
 #message{margin:0;padding:7px 10px;min-height:36px;color:#ffd700}
@@ -43,7 +43,7 @@ svg{width:24px;height:24px;display:block;margin:auto;fill:currentColor}
 <main>
   <div id="screen">
     <header><h1>^_^ CATVENTURE</h1><span id="hearts"></span><span id="score"></span></header>
-    <div id="bar"><span id="fish">&gt;&lt;&gt;</span><div id="track"><div id="full"></div></div><span id="left"></span></div>
+    <div id="bar"><span id="milk">[~]</span><div id="track"><div id="full"></div></div><span id="left"></span></div>
     <div id="board" role="img" aria-label="The maze"></div>
     <p id="message" aria-live="polite"></p>
   </div>
@@ -75,14 +75,14 @@ function draw(game, paused) {
   $('pause').textContent = paused ? 'Play' : 'Pause';
   $('hearts').textContent = '<3 '.repeat(game.lives);
   $('score').textContent = 'score ' + game.score;
-  $('left').textContent = game.maze.fishLeft + ' to go';
-  $('full').style.width = 100 * (1 - game.maze.fishLeft / game.maze.fishAtStart) + '%';
+  $('left').textContent = game.maze.milkLeft + ' to go';
+  $('full').style.width = 100 * (1 - game.maze.milkLeft / game.maze.milkAtStart) + '%';
   // Phones have no R key, so name the button instead.
   const message = paused && !game.isOver()
     ? 'PAUSED. Try Back and Next.'
     : game.message.replace('Press R', 'Press Again');
   if ($('message').textContent !== message) $('message').textContent = message;
-  $('message').className = game.lives === 0 ? 'lose' : game.maze.fishLeft === 0 ? 'win' : '';
+  $('message').className = game.lives === 0 ? 'lose' : game.maze.milkLeft === 0 ? 'win' : '';
   cells.forEach((cell, i) => {
     const s = game.square(i % 19, Math.floor(i / 19));
     const colour = COLOURS[s.colour] ?? '';
