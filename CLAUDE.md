@@ -9,6 +9,9 @@ broken 200-year-old arcade game called CATVENTURE.
 Every decision in this file serves that reader. When a rule below and that
 reader disagree, the reader wins — and the rule gets fixed.
 
+**`console-game/` is a separate project** (teaching Java by building a game) with
+its own rules in `console-game/CLAUDE.md`. Everything below is about the book.
+
 ## ✅ Build the right thing — then build it right
 
 Two kinds of failure, and only one of them is caught by tests. **Building it

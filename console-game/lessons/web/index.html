@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build it from cubes</title>
+<meta name="claude:search" content="Five tiny Java programs shown beside the 3D picture each one makes: a cube, a stone, a wall, a cat in four shapes and a walking cat. Drag to look around, point at any cube to read its x, y and z, and step through the walk one picture at a time. White squared paper with colourful blocks. A beginner coding lesson.">
+<link rel="stylesheet" href="world.css">
+<style>
+body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+nav{grid-column:1/-1;display:flex;gap:6px;padding:10px 12px;overflow-x:auto;background:var(--ink)}
+nav button{flex:none;border:0;background:#2b3f6b;color:#fff}
+nav button[aria-pressed=true]{background:var(--hot);color:#000}
+#code{margin:0;overflow:auto;padding:16px;background:#fff;border-right:2px solid var(--line);font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:text}
+#code i{font-style:normal;color:#51698f}
+#code b{color:#b34700}
+@media(max-width:760px){
+body{grid-template:auto minmax(0,1.15fr) minmax(0,1fr)/minmax(0,1fr)}
+#stage{order:1}
+#code{order:2;border:0;border-top:2px solid var(--line);font-size:13px;padding:12px}
+}
+</style>
+</head>
+<body>
+<nav id="steps" aria-label="Programs"></nav>
+<pre id="code" tabindex="0"></pre>
+<div id="stage">
+  <canvas id="view" aria-label="What the program draws. Drag to look around."></canvas>
+  <p id="say" aria-live="polite"></p>
+  <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><button id="again">Again</button><span id="count"></span></div>
+  <p id="spot"></p>
+</div>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="recorded.js"></script>
+<script>
+// Java can't run in a web page, so this plays back pictures that the real Java
+// programs drew. record.sh makes them.
+{
+const $ = id => document.getElementById(id);
+let program, at, paused, timer;
+
+function draw() {
+  clearTimeout(timer);
+  const { words, wait, number } = World.picture(program.pictures[at]);
+  $('say').textContent = words;
+  $('count').textContent = 'picture ' + number;
+  $('pause').textContent = paused ? 'Play' : 'Pause';
+  const last = at === program.pictures.length - 1;
+  $('pause').hidden = $('next').hidden = last;
+  if (!paused && !last) timer = setTimeout(() => { at++; draw(); }, wait);
+}
+
+function open(name) {
+  program = RECORDED.find(p => p.name === name) ?? RECORDED[0];
+  at = 0;
+  paused = false;
+  for (const b of $('steps').children) {
+    b.setAttribute('aria-pressed', b.id === 'step-' + program.name);
+  }
+  $('step-' + program.name).scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('code').innerHTML = program.code
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .split('\n')
+    .map(line => line.replace(/(\/\/.*)$/, '<i>$1</i>'))
+    .join('\n')
+    .replace(/\b(World\.\w+)/g, '<b>$1</b>');
+  $('code').scrollTop = 0;
+  $('flip').hidden = program.pictures.length === 1;
+  World.restart();
+  draw();
+}
+
+$('steps').innerHTML = RECORDED.map((p, i) => `<button id="step-${p.name}">${i + 1}. ${p.name}</button>`).join('');
+$('steps').addEventListener('click', e => { if (e.target.id) open(e.target.id.slice(5)); });
+$('pause').addEventListener('click', () => { paused = !paused; draw(); });
+$('next').addEventListener('click', () => {
+  paused = true;
+  at = Math.min(at + 1, program.pictures.length - 1);
+  draw();
+});
+$('again').addEventListener('click', () => { at = 0; paused = false; draw(); });
+try {
+  World.start($('view'), spot => { $('spot').innerHTML = spot ? `<b>x ${spot.x}</b> <b>y ${spot.y}</b> <b>z ${spot.z}</b>` : ''; });
+  open(location.hash.slice(1));
+  addEventListener('hashchange', () => open(location.hash.slice(1)));
+} catch (problem) {
+  $('say').textContent = 'This browser could not start 3D. (' + problem.message + ')';
+}
+}
+</script>
+</body>
+</html>

@@ -15,6 +15,27 @@ There, press Enter after each key. Every Enter plays one frame.
 | R | start again |
 | Q | quit |
 
+## Never programmed before? Start here
+
+The `lessons` folder builds up to a game from one gray cube. Read each file, run
+it, then change it.
+
+```
+cd lessons
+./run.sh Cube
+```
+
+| Run | What happens | What you learn |
+| --- | --- | --- |
+| `Cube` | A gray cube. Is that a stone? | Lines run in order, colors are numbers |
+| `Stone` | Now it is | Teaching the computer a new word (a method) |
+| `Wall` | Lots of stones, not much typing | Loops |
+| `Cat` | One cat, four shapes | Methods that use other methods |
+| `Walk` | She walks! | Variables, `while`, `if` |
+
+`World.java` is the boring box: use it like `System.out.println`, and skip
+reading it. On Windows, type `javac -d out *.java` and then `java -cp out Cube`.
+
 ## Now in 3D
 
 ```

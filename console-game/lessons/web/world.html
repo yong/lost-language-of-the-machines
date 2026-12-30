@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World</title>
+<link rel="stylesheet" href="world.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="Your world. Drag to look around."></canvas>
+  <p id="say" aria-live="polite">Waiting for your program...</p>
+  <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next picture</button><span id="count"></span></div>
+  <p id="spot"></p>
+</div>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script>
+// The window for a Java program. Java sends pictures; we send back keys.
+{
+const $ = id => document.getElementById(id);
+let paused = false;
+const send = key => fetch('/key', { method: 'POST', body: key }).catch(() => {});
+const setPaused = now => { paused = now; $('pause').textContent = paused ? 'Play' : 'Pause'; };
+try {
+  World.start($('view'), at => { $('spot').innerHTML = at ? `<b>x ${at.x}</b> <b>y ${at.y}</b> <b>z ${at.z}</b>` : ''; });
+  const pictures = new EventSource('/pictures');
+  pictures.onopen = () => { World.restart(); setPaused(false); };
+  pictures.onmessage = e => {
+    const { words, wait, number } = World.picture(e.data);
+    $('say').textContent = words;
+    $('count').textContent = 'picture ' + number;
+    $('flip').hidden = wait === null;
+  };
+  pictures.onerror = () => {
+    $('flip').hidden = true;
+    $('say').textContent = 'Your program has stopped. Run it again and this page wakes up.';
+  };
+} catch (problem) {
+  $('say').textContent = 'This browser could not start 3D. (' + problem.message + ')';
+}
+$('pause').addEventListener('click', () => { setPaused(!paused); send(paused ? '<' : '>'); });
+$('next').addEventListener('click', () => { setPaused(true); send('.'); });
+const arrows = { ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'BUTTON') return;
+  const key = arrows[e.key] ?? e.key.toLowerCase();
+  if (/^[a-z0-9]$/.test(key)) { send(key); e.preventDefault(); }
+});
+}
+</script>
+</body>
+</html>
