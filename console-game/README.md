@@ -28,7 +28,7 @@ answer in `draw()`.
 public class Cube {
     static void draw() {
         World.color(140, 145, 155);
-        World.box(0, 0, 0,  8, 8, 8);
+        World.box(0, 0, 0,  16, 16, 16);
     }
 }
 ```

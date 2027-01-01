@@ -9,7 +9,7 @@ public class Cube {
         World.color(140, 145, 155);
 
         // Put down a box. First where it goes, then how big.
-        World.box(0, 0, 0,  8, 8, 8);
+        World.box(0, 0, 0,  16, 16, 16);
 
         World.say("Is that a stone?");
     }

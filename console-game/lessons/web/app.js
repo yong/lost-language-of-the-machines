@@ -3,7 +3,7 @@
 // in run.js; world.js draws what comes back.
 {
 const LESSONS = ['Cube', 'Stone', 'Wall', 'Cat', 'Walk', 'Steer', 'Milk', 'Dog', 'Maze', 'Animal', 'Game'];
-const SAVED = 'cubes.draw.';
+const SAVED = 'cubes.16.';
 const START = 'StartHere';
 const $ = id => document.getElementById(id);
 

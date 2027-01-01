@@ -4,16 +4,16 @@
 // it again and again.
 public class Wall {
     static void build() {
-        // A stone is 8 wide, so the next one starts 8
+        // A stone is 16 wide, so the next one starts 16
         // further along.
-        for (int x = 0; x < 48; x = x + 8) {
+        for (int x = 0; x < 96; x = x + 16) {
             Stone.build(x, 0, 0);
         }
 
-        // Three more on top. They start 8 higher.
-        Stone.build(0, 8, 0);
-        Stone.build(16, 8, 0);
-        Stone.build(40, 8, 0);
+        // Three more on top. They start 16 higher.
+        Stone.build(0, 16, 0);
+        Stone.build(32, 16, 0);
+        Stone.build(80, 16, 0);
     }
 
     static void draw() {

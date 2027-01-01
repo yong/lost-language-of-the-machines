@@ -56,7 +56,8 @@ Five commands and no more without a good reason: `color`, `box`, `turn`, `say`,
   last one. Programs that turn things get an island; the rest get squared paper,
   for counting. Student code never pays for looks.
 - **A color is a crayon**: pick it up, and it stays until the next one.
-- **Whole numbers only.** A square is 8 small cubes. No decimals. In a `box`,
+- **Whole numbers only.** A square is 16 small cubes (8 looked like
+  tartan; 16 is what it takes for a face). No decimals. In a `box`,
   a double space parts "where" from "how big".
 - **`y` is height**; `x` goes right and `z` comes towards you. Every spot can be
   pointed at to read its numbers, and the page names the number being typed.
@@ -77,7 +78,7 @@ Five commands and no more without a good reason: `color`, `box`, `turn`, `say`,
 6. `Animal`, `Game`: classes, `new`, `extends`: the whole game
 
 Each lesson uses the ones before it, and ends on what is still missing. Every
-animal, bottle and stone fits in one 8 by 8 square and is drawn facing right.
+animal, bottle and stone fits in one 16 by 16 square and is drawn facing right.
 The game must be winnable by a clumsy player: dogs move every second turn.
 
 The finished game (`Main`, `Game`, `Blocks`) is where this path ends up. It

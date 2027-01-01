@@ -56,8 +56,8 @@ public class Game {
     }
 
     static void drink() {
-        int spot = cat.x / 8;
-        int row = cat.z / 8;
+        int spot = cat.x / 16;
+        int row = cat.z / 16;
         boolean bottle = Maze.letter(spot, row) == 'm';
         if (cat.inTheMiddle() && bottle && !gone[row][spot]) {
             gone[row][spot] = true;
@@ -96,7 +96,7 @@ public class Game {
         for (int row = 0; row < 11; row = row + 1) {
             for (int spot = 0; spot < 15; spot = spot + 1) {
                 if (Maze.letter(spot, row) == 'm' && !gone[row][spot]) {
-                    Milk.build(spot * 8, row * 8);
+                    Milk.build(spot * 16, row * 16);
                 }
             }
         }
@@ -176,8 +176,8 @@ class Sneaky extends Animal {
     }
 
     void think() {
-        goTo(Game.cat.x + 32 * Maze.right(Game.cat.way),
-             Game.cat.z + 32 * Maze.down(Game.cat.way));
+        goTo(Game.cat.x + 64 * Maze.right(Game.cat.way),
+             Game.cat.z + 64 * Maze.down(Game.cat.way));
     }
 
     void collar() {

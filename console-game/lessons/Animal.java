@@ -13,8 +13,8 @@ public class Animal {
 
     // This happens once, when a new animal is made.
     Animal(int spot, int row) {
-        homeX = spot * 8;
-        homeZ = row * 8;
+        homeX = spot * 16;
+        homeZ = row * 16;
         goHome();
     }
 
@@ -26,7 +26,7 @@ public class Animal {
     // First an animal thinks: where do I want to go? This one
     // has no plan, so it picks a place like rolling dice.
     void think() {
-        goTo(Milk.anywhere(15) * 8, Milk.anywhere(11) * 8);
+        goTo(Milk.anywhere(15) * 16, Milk.anywhere(11) * 16);
     }
 
     // Then it moves, just like the cat in Maze.
@@ -39,12 +39,12 @@ public class Animal {
                 return;
             }
         }
-        x = x + 2 * Maze.right(way);
-        z = z + 2 * Maze.down(way);
+        x = x + 4 * Maze.right(way);
+        z = z + 4 * Maze.down(way);
     }
 
     boolean inTheMiddle() {
-        return x % 8 == 0 && z % 8 == 0;
+        return x % 16 == 0 && z % 16 == 0;
     }
 
     // Look at all four ways, and want the one that ends up
@@ -58,8 +58,8 @@ public class Animal {
         want = back();
         for (char next : new char[] {'w', 'a', 's', 'd'}) {
             if (next != back() && Maze.canGo(x, z, next)) {
-                int farX = Math.abs(goalX - x - 8 * Maze.right(next));
-                int farZ = Math.abs(goalZ - z - 8 * Maze.down(next));
+                int farX = Math.abs(goalX - x - 16 * Maze.right(next));
+                int farZ = Math.abs(goalZ - z - 16 * Maze.down(next));
                 if (farX + farZ < closest) {
                     closest = farX + farZ;
                     want = next;

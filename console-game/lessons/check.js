@@ -191,7 +191,7 @@ async function playing() {
   const phone = await visit(390, 640, true);
   await phone.page.tap('#step-Walk');
   await phone.page.tap('#run');
-  await phone.says('She has walked 9');
+  await phone.says('She has walked 7');
   await phone.photo('phone');
   check('phone: nothing sticks out', await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await phone.page.tap('#step-Game');

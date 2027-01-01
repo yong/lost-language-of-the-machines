@@ -10,21 +10,21 @@ public class Walk {
     static void draw() {
         Wall.build();
 
-        if (far < 40) {
-            Walk.cat(far, 12);
+        if (far < 80) {
+            Walk.cat(far, 24);
             World.say("She has walked " + far);
-            far = far + 1;  // next time, she is one further
+            far = far + 2;  // next time, she is further along
         } else {
-            Cat.sit(far, 12);
+            Cat.sit(far, 24);
             World.say("Phew. Time for a sit.");
         }
     }
 
     // A walking cat: a few pictures stepping, a few pictures
-    // standing, and round again. % 8 is what is left over
-    // after sharing into eights.
+    // standing, and round again. % 16 is what is left over
+    // after sharing into sixteens.
     static void cat(int x, int z) {
-        if ((x + z) % 8 < 4) {
+        if ((x + z) % 16 < 8) {
             Cat.step(x, z);
         } else {
             Cat.stand(x, z);
@@ -35,6 +35,6 @@ public class Walk {
 // She walks! But she goes where the program says, not where
 // YOU say. Steer fixes that.
 //
-// TRY THIS: change far + 1 to far + 2. Then move the line
+// TRY THIS: change far + 2 to far + 4. Then move the line
 // static int far = 0; inside draw(), without the word
 // static. Why is she stuck?

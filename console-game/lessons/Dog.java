@@ -35,16 +35,16 @@ public class Dog {
 
     static void chase() {
         if (dogX < Steer.x) {
-            dogX = dogX + 1;
+            dogX = dogX + 2;
             dogWay = 'd';
         } else if (dogX > Steer.x) {
-            dogX = dogX - 1;
+            dogX = dogX - 2;
             dogWay = 'a';
         } else if (dogZ < Steer.z) {
-            dogZ = dogZ + 1;
+            dogZ = dogZ + 2;
             dogWay = 's';
         } else {
-            dogZ = dogZ - 1;
+            dogZ = dogZ - 2;
             dogWay = 'w';
         }
 
@@ -55,31 +55,36 @@ public class Dog {
 
     // The collar is whatever color you are holding.
     static void build(int x, int z) {
-        World.box(x + 3, 5, z + 2,  1, 2, 3);
+        World.box(x + 6, 5, z + 4,  2, 6, 8);
 
-        World.color(165, 105, 62);
-        World.box(x + 1, 2, z + 2,  4, 3, 3);      // body
-        World.box(x, 4, z + 3,  1, 3, 1);          // tail
-        World.box(x + 1, 0, z + 2,  1, 2, 1);      // four legs
-        World.box(x + 1, 0, z + 4,  1, 2, 1);
-        World.box(x + 4, 0, z + 2,  1, 2, 1);
-        World.box(x + 4, 0, z + 4,  1, 2, 1);
-        World.box(x + 4, 4, z + 1,  4, 4, 5);      // head
+        World.color(176, 114, 68);
+        World.box(x + 1, 4, z + 5,  8, 6, 6);       // body
+        World.box(x, 8, z + 7,  2, 6, 2);           // tail
+        World.box(x + 1, 0, z + 5,  2, 4, 2);       // four legs
+        World.box(x + 1, 0, z + 9,  2, 4, 2);
+        World.box(x + 7, 0, z + 5,  2, 4, 2);
+        World.box(x + 7, 0, z + 9,  2, 4, 2);
+        World.box(x + 7, 6, z + 3,  7, 9, 10);      // head
 
-        World.color(95, 55, 32);
-        World.box(x + 5, 5, z,  2, 3, 1);          // floppy ears
-        World.box(x + 5, 5, z + 6,  2, 3, 1);
+        World.color(92, 54, 32);
+        World.box(x + 9, 7, z + 1,  4, 8, 2);       // floppy ears
+        World.box(x + 9, 7, z + 13,  4, 8, 2);
+        World.box(x + 13, 10, z + 9,  1, 4, 4);     // a patch
 
-        World.color(240, 220, 190);
-        World.box(x + 7, 4, z + 2,  1, 2, 3);      // cheeks
+        World.color(244, 226, 198);
+        World.box(x + 13, 6, z + 5,  3, 4, 6);      // snout
 
         World.color(20, 15, 20);
-        World.box(x + 7, 5, z + 3,  1, 1, 1);      // nose
-        World.box(x + 7, 6, z + 2,  1, 1, 1);      // two eyes
-        World.box(x + 7, 6, z + 4,  1, 1, 1);
+        World.box(x + 15, 9, z + 7,  1, 1, 2);      // nose
+        World.box(x + 13, 10, z + 4,  1, 3, 2);     // two eyes
+        World.box(x + 13, 10, z + 10,  1, 3, 2);
+
+        World.color(255, 255, 255);
+        World.box(x + 13, 12, z + 5,  1, 1, 1);     // that shine
+        World.box(x + 13, 12, z + 11,  1, 1, 1);
 
         World.color(255, 110, 130);
-        World.box(x + 7, 4, z + 3,  1, 1, 1);      // tongue
+        World.box(x + 15, 5, z + 7,  1, 3, 2);      // tongue
     }
 }
 

@@ -2,7 +2,7 @@
 //
 // We draw the maze with letters! # is a stone, m is milk,
 // and a dot is a path. One letter is one square, and a
-// square is 8 small cubes wide.
+// square is 16 small cubes wide.
 public class Maze {
     static String[] rows = {
         "###############",
@@ -18,8 +18,8 @@ public class Maze {
         "###############",
     };
 
-    static int catX = 7 * 8;
-    static int catZ = 9 * 8;
+    static int catX = 7 * 16;
+    static int catZ = 9 * 16;
     static char way = 'd';   // the way she is going
     static char want = 'd';  // the way you asked for
 
@@ -36,12 +36,12 @@ public class Maze {
     // letter.
     static void build() {
         World.color(125, 195, 95);
-        World.box(0, 0, 0,  120, 1, 88);  // grass
+        World.box(0, 0, 0,  240, 1, 176);  // grass
 
         for (int row = 0; row < 11; row = row + 1) {
             for (int spot = 0; spot < 15; spot = spot + 1) {
                 if (Maze.letter(spot, row) == '#') {
-                    Stone.build(spot * 8, 0, row * 8);
+                    Stone.build(spot * 16, 0, row * 16);
                 }
             }
         }
@@ -58,7 +58,7 @@ public class Maze {
 
         // She can only turn, or stop, in the middle of a
         // square. That is when nothing is left over.
-        if (catX % 8 == 0 && catZ % 8 == 0) {
+        if (catX % 16 == 0 && catZ % 16 == 0) {
             if (Maze.canGo(catX, catZ, want)) {
                 way = want;
             }
@@ -66,14 +66,14 @@ public class Maze {
                 return;  // a wall! Stop here.
             }
         }
-        catX = catX + 2 * Maze.right(way);
-        catZ = catZ + 2 * Maze.down(way);
+        catX = catX + 4 * Maze.right(way);
+        catZ = catZ + 4 * Maze.down(way);
     }
 
     // Is the next square that way free?
     static boolean canGo(int x, int z, char way) {
-        int spot = x / 8 + Maze.right(way);
-        int row = z / 8 + Maze.down(way);
+        int spot = x / 16 + Maze.right(way);
+        int row = z / 16 + Maze.down(way);
         return Maze.letter(spot, row) != '#';
     }
 
