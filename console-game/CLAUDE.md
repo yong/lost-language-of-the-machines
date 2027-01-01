@@ -55,6 +55,9 @@ Five commands and no more without a good reason: `color`, `box`, `turn`, `say`,
   thing: the page glides it, leans it back, turns its face to us and follows the
   last one. Programs that turn things get an island; the rest get squared paper,
   for counting. Student code never pays for looks.
+- **High walls start with a fly-up**: the camera begins low beside the wall, as in
+  `Wall`, then rises, so students see it is the wall they built. Once per visit
+  to a lesson, and any key or touch hurries it. The game never waits for it.
 - **A color is a crayon**: pick it up, and it stays until the next one.
 - **Whole numbers only.** A square is 16 small cubes (8 looked like
   tartan; 16 is what it takes for a face). No decimals. In a `box`,
@@ -108,7 +111,15 @@ still uses the older `Blocks` engine, which does take words like `"stone"`.
   alone: `node check.js lessons`, `mistakes` or `playing`.
 - In the page's launcher, catching a crash and resting between pictures must
   stay in separate methods, or TeaVM loses the crash's line number.
-- Look at a picture of every change before handing it over, **beside the best
+- **Before every hand-over, `node look.js`** (in `lessons`), and look at what it
+  saves in `out/look`: every lesson at the author's phone size, while it is being
+  played, and the old game beside the new one. Ask of each: what is covered, what
+  is too small, what is worse than the old game? The author kept finding things
+  because we only looked at the one thing we had just changed.
+- **Use what already won.** When the author likes something (the old 3D game's
+  light, sand, bricks), copy its numbers from `../web/blocks.js`. Compare colors
+  by measuring, not by eye. Never design a fresh one.
+- Look at a picture of every change, **beside the best
   version we ever had** (`web/3d.html` for looks). Passing checks say it
   works, not that it is good. If it is worse in any way, fix it or say so
   first; the author should never be the one to notice.

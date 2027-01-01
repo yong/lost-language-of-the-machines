@@ -18,7 +18,7 @@ public class Wall {
 
     static void draw() {
         Wall.build();
-        World.say("Boxes make a stone. Stones make a wall.");
+        World.say("Stones make a wall!");
     }
 }
 

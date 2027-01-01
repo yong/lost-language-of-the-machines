@@ -45,7 +45,7 @@ public class Steer {
     static void garden() {
         // Grass first. It is only 1 high, and everything we
         // draw later paints over it.
-        World.color(125, 195, 95);
+        World.color(104, 168, 64);
         World.box(-2, 0, -2,  196, 1, 132);
 
         // A fence all round

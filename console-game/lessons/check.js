@@ -45,7 +45,7 @@ async function visit(width, height, phone = false) {
 
 async function lessons() {
   const p = await visit(1200, 640);
-  const ends = { Cube: 'Is that a stone?', Stone: 'Now that is', Wall: 'Boxes make', Cat: 'Stand, step', Walk: 'Phew' };
+  const ends = { Cube: 'Is that a stone?', Stone: 'Now that is', Wall: 'Stones make', Cat: 'Stand, step', Walk: 'Phew' };
   const later = { Steer: 'Take her', Milk: 'Milk: 0', Dog: 'Milk: 0', Maze: 'Find your', Animal: 'Three dogs', Game: '♥♥♥  Steer' };
   for (const [name, words] of Object.entries(ends)) {
     await p.page.click('#step-' + name);
@@ -77,6 +77,12 @@ async function lessons() {
     await p.page.click('#step-' + name);
     await p.page.click('#run');
     check('lesson ' + name, await p.says(words) && !await p.page.isVisible('#problem'), await p.text('say') + await p.text('problem-title'));
+    if (name === 'Dog') {
+      await p.page.waitForTimeout(4500);
+      check('the dog waits until you steer', (await p.text('say')).startsWith('Milk: 0 of 10'), await p.text('say'));
+      await p.page.keyboard.press('ArrowDown');
+      check('and then he catches a cat who stands still', await p.says('Caught!', 12000), await p.text('say'));
+    }
     if (['Steer', 'Maze'].includes(name)) await p.page.keyboard.down('ArrowLeft');
     if (name === 'Game') await p.page.keyboard.press('ArrowLeft');
     await p.page.waitForTimeout(600);

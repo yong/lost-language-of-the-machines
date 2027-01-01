@@ -6,16 +6,24 @@ public class Dog {
     static int dogX = 0;
     static int dogZ = 0;
     static char dogWay = 'd';
+    static boolean awake = false;
     static boolean caught = false;
 
     static void draw() {
         Steer.garden();
 
+        // The dog dozes until you steer. That is only fair.
+        if (World.key() != ' ') {
+            awake = true;
+        }
+
         // When the game is over, nobody moves. ! means "not".
         if (!caught && Milk.score < 10) {
             Steer.move();
             Milk.drink();
-            Dog.chase();
+            if (awake) {
+                Dog.chase();
+            }
         }
 
         Milk.build(Milk.milkX, Milk.milkZ);

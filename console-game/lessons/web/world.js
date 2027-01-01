@@ -12,8 +12,8 @@ const World = (() => {
 
   let steering = false;              // the program reads keys: follow the last thing turned
   let scenic = false;
-  let paper, sea, beach;
-  let scene, camera, renderer, sun, canvas, skin, smooth, pointer;
+  let paper, sea, island;
+  let scene, camera, renderer, sun, canvas, skin, smooth, glowing, pointer;
   const SQUARE = 16;                  // small cubes along one square
   const N = 16;                       // the world is kept in chunks, 16 each way
   let chunks = new Map();             // "cx,cy,cz" -> { at, data, mesh }
@@ -144,8 +144,7 @@ const World = (() => {
   function grain(x, y, z) {
     const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
     if (!scenic) return 1 + (n - Math.floor(n) - 0.5) * 0.08;
-    const patch = Math.sin(Math.floor(x / 3) * 12.9 + Math.floor(z / 3) * 78.2 + Math.floor(y / 3) * 37.7) * 43758.5453;
-    return 1 + (n - Math.floor(n) - 0.5) * 0.24 + (patch - Math.floor(patch) - 0.5) * 0.1;
+    return 1 + (n - Math.floor(n) - 0.5) * 0.2;
   }
 
   function build(chunk, chunks, parent) {
@@ -288,7 +287,7 @@ const World = (() => {
         thing.key = pose;
         thing.spin.clear();
         for (const mesh of pose.children) {
-          const copy = new THREE.Mesh(mesh.geometry, mesh.material);
+          const copy = new THREE.Mesh(mesh.geometry, glowing);
           copy.position.copy(mesh.position);
           copy.castShadow = copy.receiveShadow = true;
           thing.spin.add(copy);
@@ -316,7 +315,7 @@ const World = (() => {
       // We look down from high up, so lean back to show a face and not a hat.
       // Things that have never moved lean back more, and rock: pick me up!
       const still = thing.moved < 0;
-      const lean = Math.max(0, view.tilt - 0.5) * (still ? 1.15 : 0.35);
+      const lean = Math.max(0, tiltNow - 0.5) * (still ? 1.15 : 0.35);
       thing.root.rotation.x += (-lean - thing.root.rotation.x) * Math.min(1, seconds * 8);
       thing.root.position.y -= thing.root.rotation.x * 6;   // or its head is in the wall behind
       thing.root.rotation.z = still ? Math.sin(now / 330 + thing.to.x) * 0.09 : 0;
@@ -404,13 +403,65 @@ const World = (() => {
     for (let z = z0; z <= z1; z += gap) put(String(z), 'z', x0 - 6, 0.02, z);
     put('z', 'z', x0 - 6, 0.02, z1 + 12);
     for (let y = SQUARE; y <= up(seen.y1); y += gap) put(String(y), 'y', x0 - 6, y, z0);
-    put('y', 'y', x0 - 6, up(seen.y1) + 8, z0);
+    put('y', 'y', x0 - 6, up(seen.y1) + 6, z0);
     scene.add(numbers);
   }
 
   // ---- The camera -----------------------------------------------------------
 
   const view = { turn: 0.7, tilt: 0.5, zoom: 1, distance: 80, middle: new THREE.Vector3(8, 6, 8), fresh: true };
+
+  // The page's buttons and words lie over the picture. How much do they cover?
+  const cover = { top: 0, bottom: 0 };
+  function covered(ease) {
+    const words = document.getElementById('say'), buttons = document.getElementById('flip');
+    const top = scenic || !words.textContent ? 0 : words.offsetTop + words.offsetHeight;
+    const bottom = scenic || !buttons.offsetHeight ? 0 : canvas.clientHeight - buttons.offsetTop;
+    cover.top += (top - cover.top) * ease;
+    cover.bottom += (bottom - cover.bottom) * ease;
+    return Math.min(0.6, (cover.top + cover.bottom) / canvas.clientHeight);
+  }
+
+  // From above, a wall is mostly its top. So start down beside it, where it looks
+  // like the wall from lesson 3, and then fly up. fly goes from 0 to 1.
+  let tiltNow = 0.5;
+  const FLIGHT = 2.6;               // seconds
+  const LOW = { turn: 0.7, tilt: 0.5 };
+  let fly = 1, flown = false, hurry = false;
+
+  // Where to put the camera while it flies: part low, part where it belongs.
+  function flight(high, s, half, seconds) {
+    const t = Math.max(0, fly - 0.25) / 0.75;     // first, a moment to look
+    const k = t * t * (3 - 2 * t);
+    const mix = (a, b) => a + (b - a) * k;
+    const wide = Math.min(90, s.x1 - s.x0);
+    const low = {
+      ...LOW,
+      distance: Math.max(wide / camera.aspect, 90) / 2 / half,
+      middle: new THREE.Vector3(s.x1 - wide * 0.4, SQUARE / 2, s.z1 - SQUARE * 2),
+    };
+    fly = Math.min(1, fly + seconds / (hurry ? 0.4 : FLIGHT));
+    return {
+      turn: mix(low.turn, high.turn),
+      tilt: mix(low.tilt, high.tilt),
+      distance: mix(low.distance, high.distance),
+      middle: low.middle.lerp(high.middle, k),
+    };
+  }
+
+  // On paper: as close as possible with every corner still in the picture.
+  function fit(s, half, free) {
+    const [a, b] = [Math.sin(view.turn), Math.cos(view.turn)];
+    const [c, e] = [Math.sin(view.tilt), Math.cos(view.tilt)];
+    let away = 30;
+    for (const x of [s.x0 - 6, s.x1 + 6]) for (const z of [s.z0, s.z1 + 8]) for (const y of [0, s.y1 + (x < s.x0 && z === s.z0 ? 9 : 2)]) {   // the letter y is up there
+      const dx = x - (s.x0 + s.x1) / 2, dy = y - s.y1 * 0.4, dz = z - (s.z0 + s.z1) / 2;
+      const across = dx * b - dz * a, back = dx * a + dz * b;
+      const up = dy * e - back * c, near = dy * c + back * e;
+      away = Math.max(away, near + Math.abs(across) / half / camera.aspect, near + Math.abs(up) / half / free);
+    }
+    return away * 1.03;
+  }
 
   function moveCamera(seconds) {
     const s = seen ?? { x0: 0, x1: 16, y1: 16, z0: 0, z1: 16 };
@@ -419,7 +470,10 @@ const World = (() => {
     const half = Math.tan(camera.fov * Math.PI / 360);
     const across = w * Math.cos(view.turn) + d * Math.abs(Math.sin(view.turn));
     const tall = h * Math.cos(view.tilt) + (d * Math.cos(view.turn) + w * Math.abs(Math.sin(view.turn))) * Math.sin(view.tilt);
-    let away = (Math.max(across / camera.aspect, tall * 1.15, 24) / 2 / half + d / 2) * view.zoom;
+    const ease = view.fresh ? 1 : 1 - Math.exp(-seconds * 6);
+    const free = 1 - covered(ease);
+    let away = (Math.max(across / camera.aspect, tall * 1.15 / free, 24) / 2 / half + d / 2) * view.zoom;
+    if (!scenic) away = fit(s, half, free) * view.zoom;
     // In a big world, stay close to the last thing turned: that is the player.
     const leader = steering && !view.all && things.at(-1);
     const middle = new THREE.Vector3((s.x0 + s.x1) / 2, s.y1 * 0.4, (s.z0 + s.z1) / 2);
@@ -435,16 +489,20 @@ const World = (() => {
           keep(leader.root.position.z, s.z0 - 12, s.z1 + 12, high));
       }
     }
-    const ease = view.fresh ? 1 : 1 - Math.exp(-seconds * 6);
     view.fresh = false;
     view.distance += (away - view.distance) * ease;
     view.middle.lerp(middle, ease);
-    const flat = Math.cos(view.tilt) * view.distance;
+    const eye = fly < 1 ? flight(view, s, half, seconds) : view;
+    tiltNow = eye.tilt;
+    const flat = Math.cos(eye.tilt) * eye.distance;
     camera.position.set(
-      view.middle.x + Math.sin(view.turn) * flat,
-      view.middle.y + Math.sin(view.tilt) * view.distance,
-      view.middle.z + Math.cos(view.turn) * flat);
-    camera.lookAt(view.middle);
+      eye.middle.x + Math.sin(eye.turn) * flat,
+      eye.middle.y + Math.sin(eye.tilt) * eye.distance,
+      eye.middle.z + Math.cos(eye.turn) * flat);
+    camera.lookAt(eye.middle);
+    // The middle of the picture is the middle of what is not covered.
+    const wide = canvas.clientWidth, high = canvas.clientHeight;
+    if (wide && high) camera.setViewOffset(wide, high, 0, (cover.bottom - cover.top) / 2, wide, high);
     scene.fog.near = view.distance * 1.7;
     scene.fog.far = view.distance * 4 + 200;
     const reach = Math.max(w, d, h) * 0.8 + 16;
@@ -453,7 +511,7 @@ const World = (() => {
       sun.shadow.camera.updateProjectionMatrix();
     }
     sun.target.position.copy(view.middle);
-    sun.position.copy(view.middle).add(new THREE.Vector3(-0.55, 1.3, 0.85).multiplyScalar(reach * 1.6));
+    sun.position.copy(view.middle).add(new THREE.Vector3(-0.63, 1.4, 0.49).multiplyScalar(reach * 1.6));
   }
 
   // Drag to look around, pinch or roll the wheel to get closer.
@@ -538,8 +596,10 @@ const World = (() => {
     scene.fog = new THREE.Fog(PAPER, 150, 420);
     camera = new THREE.PerspectiveCamera(30, 1, 2, 5000);
 
-    scene.add(new THREE.HemisphereLight(0xf4f8ff, 0xc9c2b4, 0.56));
-    sun = new THREE.DirectionalLight(0xfff0d6, 0.62);
+    // The light, sky, sea and island are the old game's (../web/blocks.js), number
+    // for number: the author likes that look. Don't invent another.
+    scene.add(new THREE.HemisphereLight(0xd6ebff, 0x9c8a6a, 0.5));
+    sun = new THREE.DirectionalLight(0xfff0d0, 0.62);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
@@ -562,11 +622,12 @@ const World = (() => {
     squares.wrapS = squares.wrapT = THREE.RepeatWrapping;
     squares.repeat.set(200, 200);
     paper = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), new THREE.MeshLambertMaterial({ map: squares }));
+    paper.material.color.setScalar(1.14);     // white, in this light
     paper.rotation.x = -Math.PI / 2;
     paper.receiveShadow = true;
     scene.add(paper);
 
-    // The sea, and a beach that grows to fit whatever is built
+    // The sea, and an island that grows to fit whatever is built
     const speckled = (r, g, b, amount) => {
       const map = drawing(64, g2 => {
         let seed = 7;
@@ -581,15 +642,18 @@ const World = (() => {
       map.wrapS = map.wrapT = THREE.RepeatWrapping;
       return map;
     };
-    const waves = speckled(56, 140, 214, 26);
+    const waves = speckled(52, 120, 200, 22);
     waves.repeat.set(100, 100);
     sea = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400), new THREE.MeshLambertMaterial({ map: waves }));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -6;
     sea.receiveShadow = true;
-    beach = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: speckled(232, 212, 160, 24) }));
-    beach.receiveShadow = true;
-    scene.add(sea, beach);
+    const side = new THREE.MeshLambertMaterial({ map: speckled(134, 96, 67, 40) });
+    const top = new THREE.MeshLambertMaterial({ map: speckled(104, 168, 64, 48) });
+    const grassy = [side, side, top, side, side, side];
+    island = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), grassy);
+    island.receiveShadow = true;
+    scene.add(sea, island);
     dress();
 
     // A faint edge on every small cube, so they can be counted
@@ -602,6 +666,8 @@ const World = (() => {
     skin = new THREE.MeshLambertMaterial({ vertexColors: true, map: edge });
 
     smooth = new THREE.MeshLambertMaterial({ vertexColors: true });
+    glowing = smooth.clone();                 // living things are a little brighter
+    glowing.color.setScalar(1.22);
 
     pointer = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
@@ -610,6 +676,7 @@ const World = (() => {
     scene.add(pointer);
 
     listen(onPoint);
+    for (const touch of ['keydown', 'pointerdown']) addEventListener(touch, () => { hurry = true; }, true);
     let last = 0, w = 0, h = 0;
     renderer.setAnimationLoop(now => {
       if (canvas.clientWidth !== w || canvas.clientHeight !== h) {
@@ -633,8 +700,8 @@ const World = (() => {
   // Squared paper, or an island?
   function dress() {
     paper.visible = !scenic;
-    sea.visible = beach.visible = scenic;
-    const sky = scenic ? 0x3f93da : PAPER;
+    sea.visible = island.visible = scenic;
+    const sky = scenic ? 0x3f8fd8 : PAPER;
     scene.background.set(sky);
     scene.fog.color.set(sky);
   }
@@ -702,19 +769,30 @@ const World = (() => {
       seen.z0 = Math.min(seen.z0, z); seen.z1 = Math.max(seen.z1, z + d);
     }
     // No high walls to look over? Then come down lower, where it looks best.
-    if (first && seen && scenic) view.tilt = seen.y1 < SQUARE ? 0.78 : 1.05;
+    if (first && seen && scenic) {
+      view.tilt = seen.y1 < SQUARE ? 0.78 : 1.05;
+      // Once for each visit to a lesson: trying again should be quick.
+      if (seen.y1 >= SQUARE && !flown && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        fly = 0;
+        flown = true;
+      }
+    }
     if (seen && JSON.stringify(seen) !== before) {
       drawNumbers();
-      const wide = seen.x1 - seen.x0 + 24, deep = seen.z1 - seen.z0 + 24;
-      beach.scale.set(wide, 8, deep);
-      beach.position.set((seen.x0 + seen.x1) / 2, -3.99, (seen.z0 + seen.z1) / 2);
-      beach.material.map.repeat.set(wide / 32, deep / 32);
+      const wide = seen.x1 - seen.x0 + 96, deep = seen.z1 - seen.z0 + 96;
+      island.scale.set(wide, 8, deep);
+      island.position.set((seen.x0 + seen.x1) / 2, -3.99, (seen.z0 + seen.z1) / 2);
+      island.material[2].map.repeat.set(wide / 32, deep / 32);
     }
     return { words: words.join('\n'), number, asks, empty: !boxes.length && !list.length && !words.length };
   }
 
   // A new program: forget where the last one put things.
+  // Without scenery it is a fresh visit to a lesson, not a second go.
   function restart(scenery = false) {
+    if (!scenery) flown = false;
+    fly = 1;
+    hurry = false;
     steering = false;
     scenic = scenery;
     setThings([], 0);

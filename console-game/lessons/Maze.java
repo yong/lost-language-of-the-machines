@@ -35,8 +35,8 @@ public class Maze {
     // A loop inside a loop: every row, and in it, every
     // letter.
     static void build() {
-        World.color(125, 195, 95);
-        World.box(0, 0, 0,  240, 1, 176);  // grass
+        World.color(226, 208, 158);
+        World.box(0, 0, 0,  240, 1, 176);  // sand
 
         for (int row = 0; row < 11; row = row + 1) {
             for (int spot = 0; spot < 15; spot = spot + 1) {

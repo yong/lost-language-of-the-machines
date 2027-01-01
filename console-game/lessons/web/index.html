@@ -57,11 +57,13 @@ dialog form{display:flex;gap:8px;justify-content:flex-end}
 .play.big #all{display:block}
 .play:not(.paused) :is(#next,#speed,#count){display:none}
 #count{padding:3px 8px;border-radius:8px;background:#fffd}
-#slide{display:none;position:absolute;inset:auto 12px 76px;margin:auto;width:fit-content;padding:8px 14px;background:var(--ink);color:#fff;border-radius:12px;font-weight:700;pointer-events:none}
+#slide{display:none;position:absolute;inset:auto 30px 15px 12px;margin:auto;width:fit-content;padding:8px 14px;background:var(--ink);color:#fff;border-radius:12px;font-weight:700;pointer-events:none}
 @media(pointer:coarse){.play:not(.steered) #slide{display:block}}
 @media(max-width:760px){
 body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"steps" "stage" "tools" "numbers" "editor" "notes"}
 body.play{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"stage" "tools" "notes"}
+/* Something moves, so the buttons for it need room too */
+body:not(.play):has(#flip:not([hidden])){grid-template-rows:auto minmax(0,54%) auto auto minmax(0,1fr) auto}
 .play #steps,.play #numbers,.play #editor{display:none}
 .paused #all{bottom:68px}
 #stage{border:0;border-bottom:2px solid var(--line)}
@@ -87,7 +89,7 @@ body.play{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-area
   <p id="say" aria-live="polite">Loading...</p>
   <p id="busy" hidden>Still working. If a loop never ends, press Stop.</p>
   <div id="stick" hidden><i></i></div>
-  <p id="slide">Slide a finger to steer</p>
+  <p id="slide">Slide to steer</p>
   <button id="all">See it all</button>
   <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><input id="speed" type="range" min="2" max="60" value="20" aria-label="Speed"><span id="count"></span></div>
   <p id="spot"></p>
