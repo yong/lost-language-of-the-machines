@@ -66,6 +66,9 @@ Five commands and no more without a good reason: `color`, `box`, `turn`, `say`,
   key keeps counting.
 - **Mistakes get a kind answer** in plain words, on the line they happened.
 - Boring boxes (`World`, `Screen`, `Blocks`) are labelled so students skip them.
+- **Keep what the author already likes.** The stone is the old game's wall: thin
+  rows of small blue-gray bricks, the same on top as on the sides. Redraw a
+  thing by matching its best version, not by inventing a new one.
 - Learn from real games, never name them or copy their look in student files.
 
 ## The path (`lessons/*.java`, all built)

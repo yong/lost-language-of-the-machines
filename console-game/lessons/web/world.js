@@ -69,7 +69,7 @@ const World = (() => {
 
   let builtFrom = null, dropped = [];
   function update(boxes) {
-    const key = boxes.join(';');
+    const key = still.text + '|' + boxes.slice(still.boxes.length).join(';');
     if (key === builtFrom) return;      // usually only the living things moved
     const now = new Set(boxes.map(String));
     const gone = dropped.filter(b => !now.has(String(b)));
@@ -639,8 +639,34 @@ const World = (() => {
     scene.fog.color.set(sky);
   }
 
+  function read(text) {
+    const boxes = [];
+    boxes.rest = '';
+    for (const line of text.split('\n')) {
+      if (line.startsWith('box ')) boxes.push(line.slice(4).split(' ').map(Number));
+      else if (line) boxes.rest += line + '\n';
+    }
+    return boxes;
+  }
+
+  // Everything before the first turn is usually the very same text as last
+  // time (a maze is thousands of boxes), so it is only read when it changed.
+  let still = { text: null, boxes: [] };
+
   function picture(text) {
-    const boxes = [], words = [], list = [];
+    const words = [], list = [];
+    const from = text.indexOf('\nbox ') + 1, turned = text.indexOf('\nturn ') + 1;
+    const to = turned || text.length;
+    let boxes = [];
+    if (from && from < to) {
+      const same = text.slice(from, to);
+      if (same !== still.text) still = { text: same, boxes: read(same) };
+      boxes = still.boxes.slice();
+      // Other commands in there still count.
+      text = text.slice(0, from) + still.boxes.rest + text.slice(to);
+    } else {
+      still = { text: null, boxes: [] };
+    }
     let thing = null, asks = false;
     let number = 0;
     for (const line of text.split('\n')) {
@@ -697,6 +723,7 @@ const World = (() => {
     document.body.classList.remove('big');
     shapes.clear();
     builtFrom = null;
+    still = { text: null, boxes: [] };
     dropped = [];
     dress();
     seen = null;
