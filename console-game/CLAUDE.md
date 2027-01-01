@@ -51,6 +51,10 @@ Five commands and no more without a good reason: `color`, `box`, `turn`, `say`,
 - **The engine hides how computers draw. It never hides how the game decides.**
   Score, winning, losing and chasing are the student's own code.
 - **It knows nothing but coloured boxes.** No stone, cat or milk inside it.
+- **Beauty belongs to the engine.** What is drawn after `World.turn` is a living
+  thing: the page glides it, leans it back, turns its face to us and follows the
+  last one. Programs that turn things get an island; the rest get squared paper,
+  for counting. Student code never pays for looks.
 - **A color is a crayon**: pick it up, and it stays until the next one.
 - **Whole numbers only.** A square is 8 small cubes. No decimals. In a `box`,
   a double space parts "where" from "how big".
@@ -100,4 +104,7 @@ still uses the older `Blocks` engine, which does take words like `"stone"`.
   alone: `node check.js lessons`, `mistakes` or `playing`.
 - In the page's launcher, catching a crash and resting between pictures must
   stay in separate methods, or TeaVM loses the crash's line number.
-- Look at a picture of every change before handing it over.
+- Look at a picture of every change before handing it over, **beside the best
+  version we ever had** (`web/3d.html` for looks). Passing checks say it
+  works, not that it is good. If it is worse in any way, fix it or say so
+  first; the author should never be the one to notice.

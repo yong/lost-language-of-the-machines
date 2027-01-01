@@ -2,11 +2,17 @@
 // cubes, standing on squared paper. picture(text) reads one picture:
 //
 //   box x y z width height depth color
+//   turn x z way   the boxes that follow, on that square, are one living thing
 //   say words      picture number
+//
+// Programs that turn things or read keys get scenery: an island in the sea. The
+// rest get squared paper, for counting.
 const World = (() => {
   THREE.ColorManagement.legacyMode = false;
 
-  let steering = false;              // the program reads keys: look from above, stay still
+  let steering = false;              // the program reads keys: follow the last thing turned
+  let scenic = false;
+  let paper, sea, beach;
   let scene, camera, renderer, sun, canvas, skin, pointer;
   const N = 16;                       // the world is kept in chunks, 16 each way
   let chunks = new Map();             // "cx,cy,cz" -> { at, data, mesh }
@@ -60,7 +66,15 @@ const World = (() => {
     return high[0] < 0 ? null : { low, high };
   }
 
+  let builtFrom = null, dropped = [];
   function update(boxes) {
+    const key = boxes.join(';');
+    if (key === builtFrom) return;      // usually only the living things moved
+    const now = new Set(boxes.map(String));
+    const gone = dropped.filter(b => !now.has(String(b)));
+    if (scenic && gone.length && gone.length < 9 && boxes.length + gone.length === dropped.length) burst(gone);
+    dropped = boxes;
+    builtFrom = key;
     const next = fill(boxes);
     // Only chunks that changed are rebuilt. A change at the very edge also
     // reaches next door, because soft shadows in corners cross the join.
@@ -90,13 +104,13 @@ const World = (() => {
     chunks = next;
     for (const key of dirty) {
       const chunk = chunks.get(key);
-      if (chunk) build(chunk);
+      if (chunk) build(chunk, chunks, scene);
     }
   }
 
   function drop(mesh) {
     if (!mesh) return;
-    scene.remove(mesh);
+    mesh.removeFromParent();
     mesh.geometry.dispose();
   }
 
@@ -125,7 +139,15 @@ const World = (() => {
   const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const SHADE = [0.5, 0.68, 0.84, 1];
 
-  function build(chunk) {
+  // A little grain, the same every time, so big flat things don't look like plastic
+  function grain(x, y, z) {
+    const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+    if (!scenic) return 1 + (n - Math.floor(n) - 0.5) * 0.06;
+    const patch = Math.sin(Math.floor(x / 3) * 12.9 + Math.floor(z / 3) * 78.2 + Math.floor(y / 3) * 37.7) * 43758.5453;
+    return 1 + (n - Math.floor(n) - 0.5) * 0.2 + (patch - Math.floor(patch) - 0.5) * 0.1;
+  }
+
+  function build(chunk, chunks, parent) {
     const [cx, cy, cz] = chunk.at;
     for (let y = -1; y <= N; y++) {
       for (let z = -1; z <= N; z++) {
@@ -147,7 +169,8 @@ const World = (() => {
     for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
       const i = ((y + 1) * P + z + 1) * P + x + 1;
       if (!padded[i]) continue;
-      const [r, g, b] = linear(padded[i] - 1);
+      const rough = grain(cx * N + x, cy * N + y, cz * N + z);
+      const [r, g, b] = linear(padded[i] - 1).map(c => c * rough);
       for (const [face, u, v] of SIDES) {
         const front = i + step(face);
         if (padded[front]) continue;           // hidden behind another cube
@@ -189,8 +212,138 @@ const World = (() => {
     const mesh = new THREE.Mesh(shape, skin);
     mesh.position.set(cx * N, cy * N, cz * N);
     mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
+    parent.add(mesh);
     chunk.mesh = mesh;
+  }
+
+  // ---- Living things ----------------------------------------------------------
+
+  let things = [];
+  const shapes = new Map();          // every pose, built once
+  // Going sideways they turn a little towards us, so we always see a face.
+  const ANGLE = { d: -0.6, w: Math.PI / 2, a: Math.PI + 0.6, s: -Math.PI / 2 };
+
+  function shape(boxes) {
+    const key = boxes.join(';');
+    let pose = shapes.get(key);
+    if (!pose) {
+      if (shapes.size > 200) {
+        for (const old of shapes.values()) old.children.forEach(mesh => mesh.geometry.dispose());
+        shapes.clear();
+      }
+      pose = new THREE.Group();
+      const parts = fill(boxes);
+      for (const part of parts.values()) build(part, parts, pose);
+      pose.children.forEach(mesh => mesh.position.add(new THREE.Vector3(-4, 0, -4)));
+      shapes.set(key, pose);
+    }
+    return pose;
+  }
+
+  // Is there grass to stand on?
+  function floor(x, z) {
+    const solid = y => {
+      const chunk = chunks.get(Math.floor(x / N) + ',' + Math.floor(y / N) + ',' + Math.floor(z / N));
+      return chunk ? chunk.data[((y & 15) * N + (z & 15)) * N + (x & 15)] : 0;
+    };
+    return solid(0) && !solid(1) ? 1 : 0;
+  }
+
+  function setThings(list, now) {
+    // Each thing is whichever one stood closest to this spot last time, and
+    // starts with the same color: a cat on a bottle is still the cat.
+    const before = new Set(things);
+    things = list.map(({ x, z, way, boxes }) => {
+      let thing = null, near = 16;
+      for (const old of before) {
+        const far = Math.hypot(old.to.x - x - 4, old.to.z - z - 4);
+        if (far < near && old.color === boxes[0]?.[6]) [thing, near] = [old, far];
+      }
+      before.delete(thing);
+      if (!thing) {
+        thing = { root: new THREE.Group(), spin: new THREE.Group(), moved: -1e9, born: now };
+        thing.root.add(thing.spin);
+        scene.add(thing.root);
+      }
+      const to = new THREE.Vector3(x + 4, floor(x + 4, z + 4), z + 4);
+      const jump = !thing.to;
+      if (jump) {
+        thing.root.position.copy(to);
+        thing.spin.rotation.y = ANGLE[way];
+      } else if (thing.to.distanceTo(to) > 0.1) {
+        thing.moved = now;
+      }
+      thing.gap = Math.min(200, Math.max(16, now - (thing.since ?? now)));
+      thing.from = thing.root.position.clone();
+      thing.from.y = to.y;
+      thing.to = to;
+      thing.since = now;
+      thing.angle = ANGLE[way];
+      thing.boxes = boxes;
+      thing.color = boxes[0]?.[6];
+      const pose = shape(boxes);
+      if (thing.key !== pose) {
+        thing.key = pose;
+        thing.spin.clear();
+        for (const mesh of pose.children) {
+          const copy = new THREE.Mesh(mesh.geometry, skin);
+          copy.position.copy(mesh.position);
+          copy.castShadow = copy.receiveShadow = true;
+          thing.spin.add(copy);
+        }
+      }
+      return thing;
+    });
+    // One thing gone and nothing new? It was eaten, so crumbs fly.
+    if (things.length && before.size === 1 && things.every(thing => thing.since !== thing.born)) {
+      const [eaten] = before;
+      burst(eaten.boxes.map(([x, y, z, ...rest]) => [x + eaten.to.x - 4, y, z + eaten.to.z - 4, ...rest]));
+    }
+    before.forEach(thing => thing.root.removeFromParent());
+  }
+
+  function moveThings(now, seconds) {
+    for (const thing of things) {
+      // Glide to the new spot, turn smoothly, and bounce a little while walking.
+      const t = Math.min(1, Math.max(0, (now - thing.since) / thing.gap));
+      thing.root.position.lerpVectors(thing.from, thing.to, t);
+      if (now - thing.moved < 120) thing.root.position.y += Math.abs(Math.sin(now / 75)) * 0.6;
+      let turn = thing.angle - thing.spin.rotation.y;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      thing.spin.rotation.y += turn * Math.min(1, seconds * 18);
+      // We look down from high up, so lean back to show a face and not a hat.
+      thing.root.rotation.x = -0.45;
+      // Things that have never moved rock a little: pick me up!
+      thing.root.rotation.z = thing.moved < 0 ? Math.sin(now / 330 + thing.to.x) * 0.09 : 0;
+    }
+  }
+
+  // Something was taken away: a few crumbs fly.
+  let crumbs = [];
+  const crumbShape = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+  function burst(boxes) {
+    for (let i = 0; i < 14; i++) {
+      const [x, y, z, w, h, d, color] = boxes[i % boxes.length];
+      const crumb = new THREE.Mesh(crumbShape, new THREE.MeshLambertMaterial({ color }));
+      crumb.position.set(x + w / 2, y + h / 2 + 2, z + d / 2);
+      crumb.userData = { x: Math.cos(i * 0.9) * 13, y: 26 + (i % 3) * 7, z: Math.sin(i * 0.9) * 13 };
+      crumb.castShadow = true;
+      scene.add(crumb);
+      crumbs.push(crumb);
+    }
+  }
+  function moveCrumbs(seconds) {
+    crumbs = crumbs.filter(crumb => {
+      const v = crumb.userData;
+      v.y -= 95 * seconds;
+      crumb.position.x += v.x * seconds;
+      crumb.position.y += v.y * seconds;
+      crumb.position.z += v.z * seconds;
+      if (crumb.position.y > 0) return true;
+      crumb.removeFromParent();
+      crumb.material.dispose();
+      return false;
+    });
   }
 
   // ---- Squared paper and its numbers ----------------------------------------
@@ -230,6 +383,7 @@ const World = (() => {
 
   function drawNumbers() {
     scene.remove(numbers);
+    if (scenic) return;
     numbers.traverse(n => { n.material?.map?.dispose(); n.material?.dispose(); });
     numbers = new THREE.Group();
     const put = (words, axis, x, y, z) => {
@@ -255,16 +409,31 @@ const World = (() => {
 
   function moveCamera(seconds) {
     const s = seen ?? { x0: 0, x1: 8, y1: 8, z0: 0, z1: 8 };
-    const room = steering ? 3 : 8;
+    const room = scenic ? 6 : 8;
     const w = s.x1 - s.x0 + room, d = s.z1 - s.z0 + room, h = s.y1 + 2;
     const half = Math.tan(camera.fov * Math.PI / 360);
     const across = w * Math.cos(view.turn) + d * Math.abs(Math.sin(view.turn));
     const tall = h * Math.cos(view.tilt) + (d * Math.cos(view.turn) + w * Math.abs(Math.sin(view.turn))) * Math.sin(view.tilt);
-    const away = (Math.max(across / camera.aspect, tall * 1.15, 12) / 2 / half + d / 2) * view.zoom;
+    let away = (Math.max(across / camera.aspect, tall * 1.15, 12) / 2 / half + d / 2) * view.zoom;
+    // In a big world, stay close to the last thing turned: that is the player.
+    const leader = steering && !view.all && things.at(-1);
+    const middle = new THREE.Vector3((s.x0 + s.x1) / 2, s.y1 * 0.4, (s.z0 + s.z1) / 2);
+    if (leader) {
+      const close = (Math.max(76 / camera.aspect, 50) / 2 / half) * view.zoom;
+      if (s.x1 - s.x0 > 110 && close < away) {
+        away = close;
+        document.body.classList.add('big');   // there is more to see than this
+        const wide = away * half * camera.aspect, high = away * half / Math.sin(view.tilt);
+        const keep = (at, low, top, reach) => (top - low < reach * 2 ? (low + top) / 2 : Math.min(top - reach, Math.max(low + reach, at)));
+        middle.set(
+          keep(leader.root.position.x, s.x0 - 8, s.x1 + 8, wide), 3,
+          keep(leader.root.position.z, s.z0 - 8, s.z1 + 8, high));
+      }
+    }
     const ease = view.fresh ? 1 : 1 - Math.exp(-seconds * 6);
     view.fresh = false;
     view.distance += (away - view.distance) * ease;
-    view.middle.lerp(new THREE.Vector3((s.x0 + s.x1) / 2, s.y1 * 0.4, (s.z0 + s.z1) / 2), ease);
+    view.middle.lerp(middle, ease);
     const flat = Math.cos(view.tilt) * view.distance;
     camera.position.set(
       view.middle.x + Math.sin(view.turn) * flat,
@@ -295,12 +464,12 @@ const World = (() => {
       canvas.setPointerCapture(e.pointerId);
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 2) apart = spread();
-      if (!steering || e.pointerType === 'mouse') onPoint(point(e));
+      if (!scenic) onPoint(point(e));
     });
     canvas.addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId);
       if (!f) {
-        if (e.pointerType === 'mouse') onPoint(point(e));
+        if (e.pointerType === 'mouse' && !scenic) onPoint(point(e));
         return;
       }
       if (fingers.size === 1 && !(steering && e.pointerType !== 'mouse')) {
@@ -364,8 +533,8 @@ const World = (() => {
     scene.fog = new THREE.Fog(PAPER, 150, 420);
     camera = new THREE.PerspectiveCamera(30, 1, 0.5, 1500);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe6f2, 0.58));
-    sun = new THREE.DirectionalLight(0xfff4e0, 0.52);
+    scene.add(new THREE.HemisphereLight(0xf4f8ff, 0xc9c2b4, 0.56));
+    sun = new THREE.DirectionalLight(0xfff0d6, 0.62);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
@@ -387,10 +556,36 @@ const World = (() => {
     });
     squares.wrapS = squares.wrapT = THREE.RepeatWrapping;
     squares.repeat.set(200, 200);
-    const paper = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ map: squares }));
+    paper = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ map: squares }));
     paper.rotation.x = -Math.PI / 2;
     paper.receiveShadow = true;
     scene.add(paper);
+
+    // The sea, and a beach that grows to fit whatever is built
+    const speckled = (r, g, b, amount) => {
+      const map = drawing(64, g2 => {
+        let seed = 7;
+        for (let i = 0; i < 1024; i++) {
+          seed = (seed * 16807) % 2147483647;
+          const n = (seed / 2147483647 - 0.5) * amount;
+          g2.fillStyle = `rgb(${[r + n, g + n, b + n].map(Math.round)})`;
+          g2.fillRect((i % 32) * 2, Math.floor(i / 32) * 2, 2, 2);
+        }
+      });
+      map.magFilter = THREE.NearestFilter;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      return map;
+    };
+    const waves = speckled(56, 140, 214, 26);
+    waves.repeat.set(50, 50);
+    sea = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), new THREE.MeshLambertMaterial({ map: waves }));
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -3;
+    sea.receiveShadow = true;
+    beach = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: speckled(232, 212, 160, 24) }));
+    beach.receiveShadow = true;
+    scene.add(sea, beach);
+    dress();
 
     // A faint edge on every small cube, so they can be counted
     const edge = drawing(64, g => {
@@ -418,44 +613,92 @@ const World = (() => {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       }
-      moveCamera(Math.min(0.1, (now - last) / 1000));
+      const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
+      moveThings(now, seconds);
+      moveCrumbs(seconds);
+      sea.material.map.offset.x = (now / 40000) % 1;
+      moveCamera(seconds);
       last = now;
       renderer.render(scene, camera);
     });
   }
 
+  // Squared paper, or an island?
+  function dress() {
+    paper.visible = !scenic;
+    sea.visible = beach.visible = scenic;
+    const sky = scenic ? 0x3f93da : PAPER;
+    scene.background.set(sky);
+    scene.fog.color.set(sky);
+  }
+
   function picture(text) {
-    const boxes = [], words = [];
+    const boxes = [], words = [], list = [];
+    let thing = null, asks = false;
     let number = 0;
     for (const line of text.split('\n')) {
       const gap = line.indexOf(' ');
       const command = line.slice(0, gap), rest = line.slice(gap + 1);
-      if (command === 'box') boxes.push(rest.split(' ').map(Number));
+      if (command === 'turn') {
+        const [x, z, way] = rest.split(' ');
+        list.push(thing = { x: Number(x), z: Number(z), way, boxes: [] });
+      }
+      if (command === 'box') {
+        const [x, y, z, w, h, d, color] = rest.split(' ').map(Number);
+        // Far from the turned square? Then it isn't part of that thing.
+        const mine = thing && x >= thing.x - 4 && z >= thing.z - 4 && x + w <= thing.x + 12 && z + d <= thing.z + 12;
+        if (mine) thing.boxes.push([x - thing.x, y, z - thing.z, w, h, d, color]);
+        else boxes.push([x, y, z, w, h, d, color]);
+      }
       if (command === 'say') words.push(rest);
+      if (command === 'key') asks = true;
       if (command === 'picture') number = Number(rest);
     }
+    if (asks) steering = true;
     update(boxes);
+    setThings(list, performance.now());
 
     if (!seen) view.fresh = true;
     const before = JSON.stringify(seen);
-    for (const [x, y, z, w, h, d] of boxes) {
+    const all = boxes.concat(boxes.length ? [] : list.map(t => [t.x, 0, t.z, 8, 8, 8]));
+    for (const [x, y, z, w, h, d] of all) {
       seen ??= { x0: x, x1: x + w, y1: y + h, z0: z, z1: z + d };
       seen.x0 = Math.min(seen.x0, x); seen.x1 = Math.max(seen.x1, x + w);
       seen.y1 = Math.max(seen.y1, y + h);
       seen.z0 = Math.min(seen.z0, z); seen.z1 = Math.max(seen.z1, z + d);
     }
-    if (seen && JSON.stringify(seen) !== before) drawNumbers();
-    return { words: words.join('\n'), number, empty: !boxes.length && !words.length };
+    if (seen && JSON.stringify(seen) !== before) {
+      drawNumbers();
+      const wide = seen.x1 - seen.x0 + 12, deep = seen.z1 - seen.z0 + 12;
+      beach.scale.set(wide, 4, deep);
+      beach.position.set((seen.x0 + seen.x1) / 2, -1.99, (seen.z0 + seen.z1) / 2);
+      beach.material.map.repeat.set(wide / 32, deep / 32);
+    }
+    return { words: words.join('\n'), number, asks, empty: !boxes.length && !list.length && !words.length };
   }
 
   // A new program: forget where the last one put things.
-  function restart(playing = false) {
-    steering = playing;
+  function restart(scenery = false) {
+    steering = false;
+    scenic = scenery;
+    setThings([], 0);
+    crumbs.forEach(crumb => crumb.removeFromParent());
+    crumbs = [];
+    document.body.classList.remove('big');
+    shapes.clear();
+    builtFrom = null;
+    dropped = [];
+    dress();
     seen = null;
     scene.remove(numbers);
-    Object.assign(view, { zoom: 1, turn: playing ? 0 : 0.7, tilt: playing ? 1 : 0.5, fresh: true });
+    Object.assign(view, { zoom: 1, turn: scenery ? 0 : 0.7, tilt: scenery ? 1.05 : 0.5, fresh: true, all: false });
     pointer.visible = false;
   }
 
-  return { start, picture, restart };
+  function seeAll() {
+    view.all = !view.all;
+    return view.all;
+  }
+
+  return { start, picture, restart, seeAll };
 })();

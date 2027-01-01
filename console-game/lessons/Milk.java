@@ -36,13 +36,17 @@ public class Milk {
     }
 
     static void build(int x, int z) {
-        World.color(245, 250, 255);
-        World.box(x + 2, 0, z + 2,  4, 5, 4);
-        World.box(x + 3, 5, z + 3,  2, 1, 2);
+        World.turn(x, z, 's');  // 's' faces you
 
-        World.color(40, 120, 230);
-        World.box(x + 2, 2, z + 2,  4, 1, 4);  // a label
-        World.box(x + 3, 6, z + 3,  2, 1, 2);  // the lid
+        World.color(250, 252, 255);
+        World.box(x + 2, 0, z + 2,  4, 6, 4);
+        World.box(x + 3, 6, z + 3,  2, 2, 2);  // the neck
+
+        World.color(47, 125, 224);
+        World.box(x + 2, 2, z + 2,  4, 3, 4);  // a label
+
+        World.color(229, 56, 59);
+        World.box(x + 3, 8, z + 3,  2, 1, 2);  // the lid
     }
 }
 

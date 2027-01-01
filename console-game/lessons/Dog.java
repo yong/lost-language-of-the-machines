@@ -57,7 +57,7 @@ public class Dog {
     static void build(int x, int z) {
         World.box(x + 3, 5, z + 2,  1, 2, 3);
 
-        World.color(125, 78, 48);
+        World.color(165, 105, 62);
         World.box(x + 1, 2, z + 2,  4, 3, 3);      // body
         World.box(x, 4, z + 3,  1, 3, 1);          // tail
         World.box(x + 1, 0, z + 2,  1, 2, 1);      // four legs
@@ -66,7 +66,7 @@ public class Dog {
         World.box(x + 4, 0, z + 4,  1, 2, 1);
         World.box(x + 4, 4, z + 1,  4, 4, 5);      // head
 
-        World.color(80, 46, 28);
+        World.color(95, 55, 32);
         World.box(x + 5, 5, z,  2, 3, 1);          // floppy ears
         World.box(x + 5, 5, z + 6,  2, 3, 1);
 

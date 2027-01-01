@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Build it from cubes</title>
-<meta name="claude:search" content="Learn Java by building a 3D world. Write real Java in the page, press Run, and see it drawn with small cubes on squared paper: a cube, a stone, a wall, a cat in four shapes and a walking cat. Nothing to install. Mistakes are explained in plain words. A beginner coding lesson and Java playground with an editor beside a 3D view.">
+<meta name="claude:search" content="Learn Java by building a 3D world. Write real Java in the page, press Run, and see it drawn with small cubes on squared paper: a cube, a stone, a wall, a cat you steer, milk to drink, a dog to run from, a maze, and at the end a whole game. Nothing to install. Mistakes are explained in plain words. A beginner coding lesson and Java playground with an editor beside a 3D view.">
 <link rel="stylesheet" href="editor/codemirror.css">
 <link rel="stylesheet" href="editor/show-hint.css">
 <link rel="stylesheet" href="world.css">
@@ -53,12 +53,17 @@ dialog dd{margin:0 0 10px}
 dialog form{display:flex;gap:8px;justify-content:flex-end}
 #stick{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:#14213d40;border:3px solid #fffc;pointer-events:none}
 #stick i{position:absolute;inset:24px;border-radius:50%;background:#fff}
+#all{display:none;position:absolute;right:12px;bottom:12px}
+.play.big #all{display:block}
+.play:not(.paused) :is(#next,#speed,#count){display:none}
+#count{padding:3px 8px;border-radius:8px;background:#fffd}
 #slide{display:none;position:absolute;inset:auto 12px 76px;margin:auto;width:fit-content;padding:8px 14px;background:var(--ink);color:#fff;border-radius:12px;font-weight:700;pointer-events:none}
 @media(pointer:coarse){.play:not(.steered) #slide{display:block}}
 @media(max-width:760px){
 body{grid-template:auto minmax(0,40%) auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"steps" "stage" "tools" "numbers" "editor" "notes"}
 body.play{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"stage" "tools" "notes"}
 .play #steps,.play #numbers,.play #editor{display:none}
+.paused #all{bottom:68px}
 #stage{border:0;border-bottom:2px solid var(--line)}
 #tools{gap:6px;padding:6px 8px}
 #tools button{padding:0 10px;font-size:15px}
@@ -83,6 +88,7 @@ body.play{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-area
   <p id="busy" hidden>Still working. If a loop never ends, press Stop.</p>
   <div id="stick" hidden><i></i></div>
   <p id="slide">Slide a finger to steer</p>
+  <button id="all">See it all</button>
   <div id="flip" hidden><button id="pause">Pause</button><button id="next">Next</button><input id="speed" type="range" min="2" max="60" value="20" aria-label="Speed"><span id="count"></span></div>
   <p id="spot"></p>
 </div>

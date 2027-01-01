@@ -67,6 +67,9 @@ async function lessons() {
     }
     check('lesson ' + name, await p.says(words, 20000) && !await p.page.isVisible('#problem'), await p.text('say') + await p.text('problem-title'));
     check('Pause only when it moves: ' + name, await p.page.isVisible('#flip') === (name === 'Walk'));
+    await p.page.waitForTimeout(400);
+    const offered = await p.page.evaluate(() => getComputedStyle(document.getElementById('all')).display !== 'none');
+    check(name + ' "See it all" button only where there is more to see', offered === ['Maze', 'Game'].includes(name), name + (offered ? ' offers' : ' does not offer') + ' "See it all"');
     await p.photo(name);
   }
   await p.page.evaluate(() => { const s = document.getElementById('speed'); s.value = 20; s.dispatchEvent(new Event('input')); });

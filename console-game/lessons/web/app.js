@@ -14,7 +14,7 @@ let lesson = LESSONS[0];
 let editor, mark = null;
 let state = 'loading';   // loading, ready, compiling, running
 let wantRun = false;
-let playing = false;     // does this program read the keys?
+let scenery = false;     // does anything in it live and move?
 let runner = null, lastSign = 0, job = 0;
 let paused = false, latest = null, shown = null;
 
@@ -146,7 +146,8 @@ function run() {
     }
   };
   add(lesson);
-  playing = Object.entries(files).some(([name, text]) => name !== 'World.java' && /World\s*\.\s*key\s*\(/.test(text));
+  const uses = word => Object.entries(files).some(([name, text]) => name !== 'World.java' && new RegExp('World\\s*\\.\\s*' + word + '\\s*\\(').test(text));
+  scenery = uses('key') || uses('turn');
   files[START + '.java'] = `import org.teavm.jso.JSBody;
 public class ${START} {
     @JSBody(params = {"problem", "trace"}, script = "self.programEnded(problem, trace);")
@@ -186,7 +187,7 @@ function stop() {
   paused = false;
   $('pause').textContent = 'Pause';
   $('flip').hidden = true;
-  document.body.classList.remove('play');
+  document.body.classList.remove('play', 'paused');
   if (state !== 'loading') setState('ready');
 }
 
@@ -204,9 +205,9 @@ function compiled({ id, program, problems }) {
     return;
   }
   World.picture('');
-  World.restart(playing);
+  World.restart(scenery);
+  $('all').textContent = 'See it all';
   $('spot').textContent = '';
-  document.body.classList.toggle('play', playing);
   document.body.classList.remove('steered');
   say('');
   runner = new Worker(new URL('run.js', document.baseURI), { type: 'module' });
@@ -260,7 +261,8 @@ function draw() {
   // Only a world that moves needs Pause, Next and a speed.
   if (shown !== null) $('flip').hidden = false;
   shown = text;
-  const { words, empty } = World.picture(text);
+  const { words, empty, asks } = World.picture(text);
+  if (asks) document.body.classList.add('play');     // somebody is steering
   say(empty ? 'Nothing here yet. Put a World.box in draw().' : words);
 }
 
@@ -283,6 +285,7 @@ function print(lines) {
 function setPaused(now) {
   paused = now;
   $('pause').textContent = paused ? 'Play' : 'Pause';
+  document.body.classList.toggle('paused', paused);
   runner?.postMessage({ paused });
 }
 
@@ -296,6 +299,7 @@ $('next').addEventListener('click', () => {
   else runner?.postMessage({ step: true });
 });
 $('speed').addEventListener('input', () => runner?.postMessage({ speed: Number($('speed').value) }));
+$('all').addEventListener('click', () => { $('all').textContent = World.seeAll() ? 'Get close' : 'See it all'; });
 $('help').addEventListener('click', () => $('commands').showModal());
 $('reset').addEventListener('click', () => $('sure').showModal());
 $('sure').addEventListener('close', () => {

@@ -20,9 +20,7 @@ public class World {
     private static int boxes = 0;
     private static int color = GRAY;
     private static char key = ' ';
-    private static int turnX = 0;
-    private static int turnZ = 0;
-    private static char way = 'd';
+    private static boolean asked = false;
     private static int pictureNumber = 0;
 
     @JSBody(params = "text", script = "self.gotPicture(text);")
@@ -67,36 +65,16 @@ public class World {
             throw new IllegalStateException("That is more than " + MOST_BOXES
                     + " boxes in one picture. Is there a loop that never ends?");
         }
-        // Everything is drawn facing right. Turning spins the 8 by 8 square that
-        // stands at turnX, turnZ, and all the boxes that belong to it.
-        int right = x - turnX;
-        int near = z - turnZ;
-        if (way == 'a') {
-            x = turnX + 8 - right - width;
-            z = turnZ + 8 - near - depth;
-        } else if (way == 's') {
-            x = turnX + 8 - near - depth;
-            z = turnZ + right;
-        } else if (way == 'w') {
-            x = turnX + near;
-            z = turnZ + 8 - right - width;
-        }
-        if (way == 's' || way == 'w') {
-            int swap = width;
-            width = depth;
-            depth = swap;
-        }
         lines.append("box " + x + " " + y + " " + z + " " + width + " " + height + " " + depth + " " + color + "\n");
     }
 
-    // Lasts until the next turn, or the end of the picture.
+    // What is drawn on that square next is one living thing: the page spins it,
+    // glides it along, and keeps the last one in view.
     public static void turn(int x, int z, char newWay) {
         if ("wasd".indexOf(newWay) < 0) {
             throw new IllegalArgumentException("World.turn knows 'w', 'a', 's' and 'd', but not '" + newWay + "'.");
         }
-        turnX = x;
-        turnZ = z;
-        way = newWay;
+        lines.append("turn " + x + " " + z + " " + newWay + "\n");
     }
 
     // Like a speech bubble: the newest words win.
@@ -106,15 +84,19 @@ public class World {
 
     // The same answer all through one picture, however often it is asked.
     public static char key() {
+        if (!asked) {
+            asked = true;
+            lines.append("key \n");   // so the page knows somebody is steering
+        }
         return key;
     }
 
     static void startPicture() {
         lines = new StringBuilder();
         boxes = 0;
+        asked = false;
         said = "";
         color = GRAY;
-        way = 'd';
         key = (char) takeKey();
     }
 
