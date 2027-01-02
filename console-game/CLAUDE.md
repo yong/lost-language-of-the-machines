@@ -123,3 +123,34 @@ still uses the older `Blocks` engine, which does take words like `"stone"`.
   version we ever had** (`web/3d.html` for looks). Passing checks say it
   works, not that it is good. If it is worse in any way, fix it or say so
   first; the author should never be the one to notice.
+
+## The course (`course/`): one game, built in small steps
+
+The author's latest direction: **lessons build upon each other and progress to a
+real game.** `course/` is that, and new teaching work goes there. `lessons/` is the
+older version, where every program arrives finished; keep it until the author says.
+
+- **The student builds one project.** 12 chapters, 55 steps, all in `path.js`. A step
+  is a few lines added to the code they already have. Their stone is in the maze and
+  their cat is in the game. Nothing they made is ever thrown away.
+- **Every step ends on something that is not good enough yet**, and the next step
+  fixes it: the ghost cat, the bottle she drinks 20 times a second, "Caught!" while
+  everyone keeps running.
+- **A step asks for thinking, not only typing.** Where a number can be worked out, it
+  is a choice (`picks`), and a wrong one runs and looks wrong. On a phone "Type it for
+  me" writes the lines.
+- **Long or hard code is `given`** (chasing, erasing a letter). The student writes the
+  idea that uses it. A step with more than three places to change is too big: split it.
+- The commands are `color`, `goTo`, `box`, `say`, `left/right/up/down` and `dice`.
+  `goTo` first, then draw from 0, so no `x + 2`. There is no turn: things look where
+  they go. Draw every animal facing you (its face at the big z).
+- The maze's letters are the game's memory: drink the milk and the `m` becomes a dot.
+- The page shows what they have so far as soon as a step opens. The answer to a step
+  goes at the top of the card, with Next beside it.
+- `tell.js` checks that the steps fit together (one second, so run it after every
+  change to `path.js`). `robot.sh` plays the finished game 300 times. `goals.js` does
+  every step in the real page and takes the goal pictures. `mistakes.js` is a student
+  getting it wrong. `look.js` takes phone pictures: look at them before handing over.
+  `check.sh` runs the checks.
+- `lessons/web/world.js`, `run.js` and `compile.js` are shared by both. After changing
+  them, run the checks of both.

@@ -2,6 +2,7 @@
 // cubes, standing on squared paper. picture(text) reads one picture:
 //
 //   box x y z width height depth color
+//   go x y z       the boxes that follow start here, and are one thing
 //   turn x z way   the boxes that follow, on that square, are one living thing
 //   say words      picture number
 //
@@ -68,8 +69,7 @@ const World = (() => {
   }
 
   let builtFrom = null, dropped = [];
-  function update(boxes) {
-    const key = still.text + '|' + boxes.slice(still.boxes.length).join(';');
+  function update(boxes, key) {
     if (key === builtFrom) return;      // usually only the living things moved
     const now = new Set(boxes.map(String));
     const gone = dropped.filter(b => !now.has(String(b)));
@@ -250,11 +250,18 @@ const World = (() => {
     return solid(0) && !solid(1) ? 1 : 0;
   }
 
+  // Things after "go" are drawn looking at you.
+  function looks(x, z) {
+    if (Math.abs(x) + Math.abs(z) < 0.1) return null;
+    if (Math.abs(x) >= Math.abs(z)) return x > 0 ? 0.72 : -0.72;
+    return z > 0 ? 0 : Math.PI;
+  }
+
   function setThings(list, now) {
     // Each thing is whichever one stood closest to this spot last time, and
     // starts with the same color: a cat on a bottle is still the cat.
     const before = new Set(things);
-    things = list.map(({ x, z, way, boxes }) => {
+    things = list.map(({ x, y = 0, z, way, boxes }) => {
       let thing = null, near = SQUARE * 2;
       for (const old of before) {
         const far = Math.hypot(old.to.x - x - SQUARE / 2, old.to.z - z - SQUARE / 2);
@@ -266,11 +273,13 @@ const World = (() => {
         thing.root.add(thing.spin);
         scene.add(thing.root);
       }
-      const to = new THREE.Vector3(x + SQUARE / 2, floor(x + SQUARE / 2, z + SQUARE / 2), z + SQUARE / 2);
+      const to = new THREE.Vector3(x + SQUARE / 2, y + floor(x + SQUARE / 2, z + SQUARE / 2), z + SQUARE / 2);
+      // Nobody said which way it looks? Then it looks where it is going.
+      const angle = way ? ANGLE[way] : thing.to ? looks(to.x - thing.to.x, to.z - thing.to.z) ?? thing.angle : 0;
       const jump = !thing.to;
       if (jump) {
         thing.root.position.copy(to);
-        thing.spin.rotation.y = ANGLE[way];
+        thing.spin.rotation.y = angle;
       } else if (thing.to.distanceTo(to) > 0.1) {
         thing.moved = now;
       }
@@ -279,7 +288,7 @@ const World = (() => {
       thing.from.y = to.y;
       thing.to = to;
       thing.since = now;
-      thing.angle = ANGLE[way];
+      thing.angle = angle;
       thing.boxes = boxes;
       thing.color = boxes[0]?.[6];
       const pose = shape(boxes);
@@ -416,7 +425,7 @@ const World = (() => {
   function covered(ease) {
     const words = document.getElementById('say'), buttons = document.getElementById('flip');
     const top = scenic || !words.textContent ? 0 : words.offsetTop + words.offsetHeight;
-    const bottom = scenic || !buttons.offsetHeight ? 0 : canvas.clientHeight - buttons.offsetTop;
+    const bottom = scenic || !buttons?.offsetHeight ? 0 : canvas.clientHeight - buttons.offsetTop;
     cover.top += (top - cover.top) * ease;
     cover.bottom += (bottom - cover.bottom) * ease;
     return Math.min(0.6, (cover.top + cover.bottom) / canvas.clientHeight);
@@ -716,12 +725,34 @@ const World = (() => {
     return boxes;
   }
 
+  // What was drawn after one "go". A maze has a hundred stones that never change,
+  // so each is read once and remembered by its text.
+  let known = new Map();
+  function readGo(text) {
+    let go = known.get(text);
+    if (!go) {
+      if (known.size > 5000) known.clear();
+      const end = text.indexOf('\n');
+      const [x, y, z] = text.slice(3, end < 0 ? text.length : end).split(' ').map(Number);
+      const boxes = end < 0 ? [] : [...read(text.slice(end + 1))];
+      // Fills its square from side to side? Then it is part of the building.
+      const from = k => Math.min(...boxes.map(b => b[k])), to = k => Math.max(...boxes.map(b => b[k] + b[k + 3]));
+      const solid = boxes.length && to(0) - from(0) >= SQUARE && to(2) - from(2) >= SQUARE;
+      const placed = boxes.map(([a, b, c, ...rest]) => [a + x, b + y, c + z, ...rest]);
+      known.set(text, go = { id: ++goes, x, y, z, boxes, solid, placed });
+    }
+    return go;
+  }
+  let goes = 0;
+
   // Everything before the first turn is usually the very same text as last
   // time (a maze is thousands of boxes), so it is only read when it changed.
   let still = { text: null, boxes: [] };
 
   function picture(text) {
     const words = [], list = [];
+    const [start, ...gone] = text.split('\ngo ');
+    text = start;
     const from = text.indexOf('\nbox ') + 1, turned = text.indexOf('\nturn ') + 1;
     const to = turned || text.length;
     let boxes = [];
@@ -755,11 +786,21 @@ const World = (() => {
       if (command === 'picture') number = Number(rest);
     }
     if (asks) steering = true;
-    update(boxes);
+    let key = still.text + '|' + boxes.slice(still.boxes.length).join(';');
+    for (const part of gone) {
+      const go = readGo('go ' + part.trimEnd());
+      if (scenic && !go.solid) {
+        if (go.boxes.length) list.push(go);
+        continue;
+      }
+      for (const box of go.placed) boxes.push(box);
+      key += '|' + go.id;
+    }
+    update(boxes, key);
     setThings(list, performance.now());
 
     const first = !seen;
-    if (first) view.fresh = true;
+    if (first && !stay) view.fresh = true;
     const before = JSON.stringify(seen);
     const all = boxes.concat(boxes.length ? [] : list.map(t => [t.x, 0, t.z, SQUARE, SQUARE, SQUARE]));
     for (const [x, y, z, w, h, d] of all) {
@@ -789,9 +830,12 @@ const World = (() => {
 
   // A new program: forget where the last one put things.
   // Without scenery it is a fresh visit to a lesson, not a second go.
-  function restart(scenery = false) {
-    if (!scenery) flown = false;
-    fly = 1;
+  // again: the same world with one more thing in it, so the camera stays put.
+  let stay = false;
+  function restart(scenery = false, again) {
+    stay = again === true;
+    if (stay ? false : again === false || !scenery) flown = false;
+    if (!stay) fly = 1;
     hurry = false;
     steering = false;
     scenic = scenery;
@@ -800,13 +844,14 @@ const World = (() => {
     crumbs = [];
     document.body.classList.remove('big');
     shapes.clear();
+    known.clear();
     builtFrom = null;
     still = { text: null, boxes: [] };
     dropped = [];
     dress();
     seen = null;
     scene.remove(numbers);
-    Object.assign(view, { zoom: 1, turn: scenery ? 0 : 0.7, tilt: scenery ? 1.05 : 0.5, fresh: true, all: false });
+    if (!stay) Object.assign(view, { zoom: 1, turn: scenery ? 0 : 0.7, tilt: scenery ? 1.05 : 0.5, fresh: true, all: false });
     pointer.visible = false;
   }
 

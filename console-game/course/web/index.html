@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make your own game</title>
+<meta name="claude:search" content="Learn Java by making a 3D game, one small step at a time. Start with one cube, turn it into a stone, a wall and a maze, draw a cat and steer her, and finish with a whole game: milk to drink and three dogs that each think in their own way. Write real Java in the page and see it at once. Nothing to install. A beginner coding course for middle school.">
+<link rel="stylesheet" href="editor/codemirror.css">
+<link rel="stylesheet" href="editor/show-hint.css">
+<link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="course.css">
+</head>
+<body>
+<header id="top">
+  <button id="map"><span id="where">Loading...</span> <span aria-hidden="true">▾</span></button>
+  <div id="bar" role="img" aria-label="How far you are"><i></i></div>
+  <button id="help" aria-label="Commands">?</button>
+</header>
+<section id="card" aria-live="polite">
+  <div id="talk">
+    <p id="count-steps"></p>
+    <p id="tell"></p>
+  </div>
+  <figure id="goal"><img alt="What it should look like"><figcaption>Goal</figcaption></figure>
+  <div id="picks"></div>
+  <div id="write">
+    <p id="in-file"></p>
+    <pre id="code"></pre>
+  </div>
+  <div id="good" hidden><p id="good-words"></p><button id="next-step">Next</button></div>
+  <p id="nope" hidden></p>
+</section>
+<div id="files" aria-label="Your files"></div>
+<div id="tools">
+  <button id="run">Run</button>
+  <button id="stop" disabled>Stop</button>
+  <button id="type">Type it for me</button>
+</div>
+<div id="numbers"></div>
+<div id="editor"></div>
+<div id="stage" tabindex="0" aria-label="Your world">
+  <canvas id="view" aria-label="What your program draws. Drag to look around."></canvas>
+  <p id="say" aria-live="polite">Loading...</p>
+  <p id="busy" hidden>Still working. If a loop never ends, press Stop.</p>
+  <div id="stick" hidden><i></i></div>
+  <p id="slide">Slide to steer</p>
+  <button id="all">See it all</button>
+  <p id="spot"></p>
+</div>
+<div id="playing"><p id="play-words"></p><button id="back">Back to code</button><button id="play-next" hidden>Next</button></div>
+<div id="notes">
+  <div id="problem" role="alert" hidden><p id="problem-title"></p><small id="problem-java"></small></div>
+  <pre id="printed" tabindex="0" aria-label="Printed words" hidden></pre>
+</div>
+<dialog id="chapters">
+  <h2>Make your own game</h2>
+  <ol id="list"></ol>
+  <form method="dialog"><button id="reset" type="button">Start this chapter over</button><button>Close</button></form>
+</dialog>
+<dialog id="commands">
+  <h2>What the World can do</h2>
+  <dl>
+    <dt>World.color(red, green, blue)</dt><dd>Picks up a color, like a crayon. Each number goes from 0 to 255.</dd>
+    <dt>World.goTo(x, y, z)</dt><dd>Says where to start drawing. x is right, y is up, z is towards you.</dd>
+    <dt>World.box(x, y, z,  width, height, depth)</dt><dd>Puts down a box, counted from there.</dd>
+    <dt>World.say("Hello")</dt><dd>Puts words at the top.</dd>
+    <dt>World.left()  right()  up()  down()</dt><dd>Is somebody steering that way?</dd>
+    <dt>World.dice(6)</dt><dd>Throws a dice: 1, 2, 3, 4, 5 or 6.</dd>
+  </dl>
+  <form method="dialog"><button>Got it</button></form>
+</dialog>
+<dialog id="sure">
+  <h2 id="sure-title"></h2>
+  <p id="sure-words"></p>
+  <form method="dialog"><button value="no">No</button><button value="yes">Yes</button></form>
+</dialog>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="editor/codemirror.js"></script>
+<script src="editor/clike.js"></script>
+<script src="editor/matchbrackets.js"></script>
+<script src="editor/closebrackets.js"></script>
+<script src="editor/show-hint.js"></script>
+<script src="stick.js"></script>
+<script src="path.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -15,6 +15,32 @@ There, press Enter after each key. Every Enter plays one frame.
 | R | start again |
 | Q | quit |
 
+## Start here: make your own game
+
+`course/` is the newest version. You begin with an empty world and one small cube, and
+55 small steps later you have your own 3D maze game: a cat you steer, milk to drink and
+three dogs that each think in their own way. You write every step into your own code.
+
+    cd course
+    ./page.sh && python3 -m http.server -d out/page 8000
+
+Then open http://localhost:8000.
+
+| | You make | You learn |
+|---|---|---|
+| 1 | A cube | commands, numbers, colors |
+| 2 | A stone | giving code a name (methods) |
+| 3 | A wall | loops, and loops in loops |
+| 4 | A cat | drawing with numbers |
+| 5 | She walks | variables, `if`, frame by frame |
+| 6 | Milk | score, chance, `else` |
+| 7 | A dog | true and false: your first whole game |
+| 8 | A maze | letters as a map |
+| 9 | In the maze | classes and objects |
+| 10 | Drink it all | changing the map, counting |
+| 11 | The hunter | a second object, lives |
+| 12 | Three dogs | lists, and `extends` |
+
 ## Never programmed before? Start here
 
 The `lessons` folder builds up to a game from one gray cube. It is a web page:
